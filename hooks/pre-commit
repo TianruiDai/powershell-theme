@@ -1,0 +1,4 @@
+#!/bin/sh
+# Delegates to tools/pre-commit.ps1; keep this file thin.
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$(git rev-parse --show-toplevel)/tools/pre-commit.ps1"
+exit $?

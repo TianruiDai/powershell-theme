@@ -35,12 +35,15 @@
 | 文件 | 作用 |
 |---|---|
 | `src/dsu-theme.ps1` | 主题核心：色板、banner、prompt、高亮映射、切换函数 |
-| `src/showcli.ps1` | CLI 索引树：`/showcli` 分类浏览与命令详情 |
-| `data/cli-index.psd1` | 索引数据：255 条命令（252 cmdlet + 3 主题命令）及中文说明 |
-| `tools/build-cli-index.ps1` | 从本机 `Get-Command` 重新生成索引数据 |
-| `install.ps1` | 幂等安装器：写入 WT 配色方案、接线 profile（可重跑） |
-| `tests/dsu-theme.Tests.ps1` | 主题 Pester 3 测试（49 项） |
-| `tests/showcli.Tests.ps1` | 索引树 Pester 3 测试（25 项） |
+| `src/showcli.ps1` | CLI 索引树：`/showcli` 交互浏览、子树与示范用法 |
+| `data/cli-index.psd1` | 索引数据：53 条顶层命令（43 条带示范用法）+ 7 棵子树 65 叶子 |
+| `tools/build-cli-index.ps1` | 从清单与子树表重新生成索引数据（校验顶层命令存在） |
+| `tools/check.ps1` | 一键检查链：恢复 BOM → 语法检查 → 两套 Pester |
+| `tools/pre-commit.ps1` + `hooks/pre-commit` | 提交门：BOM 必带、`prototype/` 不进 main |
+| `CODING_STANDARDS.md` | 评审用编码标准（运算符优先级、自动变量、测试隔离等） |
+| `install.ps1` | 幂等安装器：写入 WT 配色方案、接线 profile、激活 hook（可重跑） |
+| `tests/dsu-theme.Tests.ps1` | 主题 Pester 测试（跑 `tools/check.ps1` 看全绿） |
+| `tests/showcli.Tests.ps1` | 索引树 Pester 测试（同上） |
 | `GLOSSARY.md` | 项目术语表 |
 | `~/.ps-theme.json` | 主题状态文件 |
 | `...\Documents\WindowsPowerShell\Microsoft.PowerShell_profile.ps1` | 各一行 dot-source 到主题核心与索引树模块（install.ps1 追加式接线） |
@@ -58,22 +61,16 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
 
 ```powershell
 Set-ExecutionPolicy -Scope Process Bypass -Force   # 仅测试进程
-Invoke-Pester .\tests\dsu-theme.Tests.ps1 -PassThru
+.\tools\check.ps1   # 恢复 BOM → 语法检查 → 两套 Pester，一条命令全绿
 ```
+
+提交前由 pre-commit hook 把关：任何 `.ps1`/`.psd1` 缺 UTF-8 BOM 会被拒；`main` 分支拒绝 `prototype/` 文件（原型提交到 `prototype/showcli` 分支）。评审规则见 [CODING_STANDARDS.md](CODING_STANDARDS.md)。
 
 ### 硬性约定：UTF-8 BOM
 
 PowerShell 5.1 对**无 BOM** 的 UTF-8 `.ps1` 按系统代码页（GBK）解码，非 ASCII 字符会乱码、
 甚至破坏语法（本项目的 `…` 曾吞掉相邻引号）。本仓库所有 `.ps1` 必须带 UTF-8 BOM；
-`edit` 类工具重写后会丢 BOM，提交前用下面的命令修复：
-
-```powershell
-$bom = New-Object System.Text.UTF8Encoding($true)
-foreach ($f in @('src\dsu-theme.ps1', 'tests\dsu-theme.Tests.ps1')) {
-    $t = [System.IO.File]::ReadAllText($f)
-    [System.IO.File]::WriteAllText($f, $t, $bom)
-}
-```
+`edit` 类工具重写后会丢 BOM，提交前跑 `tools/check.ps1` 自动修复（pre-commit hook 也会拦截）。
 
 ### 其他已知约束
 

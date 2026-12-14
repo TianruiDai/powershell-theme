@@ -85,6 +85,12 @@ if (-not $SkipProfile) {
     }
 }
 
+# --- activate the versioned pre-commit hook ---
+if (Test-Path -LiteralPath (Join-Path $repoRoot '.git')) {
+    git -C $repoRoot config core.hooksPath hooks
+    Write-Host 'Pre-commit hook activated (core.hooksPath = hooks).'
+}
+
 # --- verify ---
 $check = [System.IO.File]::ReadAllText($settingsPath) | ConvertFrom-Json
 Write-Host ("Schemes now: " + (@($check.schemes | ForEach-Object { $_.name }) -join ', '))
