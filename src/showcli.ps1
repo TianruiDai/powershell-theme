@@ -109,7 +109,7 @@ function Format-CliDetail {
         if ($usageVal) {
             $usages = @($usageVal)
             $exampleVal = if ($Entry -is [System.Collections.IDictionary]) { $Entry['Example'] } else { $Entry.Example }
-            $examples = @($exampleVal)
+            $examples = if ($exampleVal) { @($exampleVal) } else { @() }
             for ($i = 0; $i -lt $usages.Count; $i++) {
                 $lines += ('║ Usage: ' + $usages[$i])
                 if ($i -lt $examples.Count -and $examples[$i]) {

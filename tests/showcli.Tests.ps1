@@ -150,6 +150,9 @@ Describe 'Shipped cli-index.psd1' {
                 foreach ($u in @($e['Usage'])) {
                     $u | Should Not Match '[\u4e00-\u9fff]'
                 }
+                foreach ($x in @($e['Example'])) {
+                    $x | Should Not Match '[\u4e00-\u9fff]'
+                }
             }
         }
     }
@@ -237,6 +240,21 @@ Describe 'Format-CliDetail' {
         $entry = @{ Cmd = 'git'; Desc = '版本控制：管理代码仓库与提交'; Usage = @('git pull'); Example = @('git pull origin main') }
         $out = (Format-CliDetail -Entry $entry -Group 'DEV TOOLS') -join "`n"
         $out | Should Match 'Type /showgit for its subcommand tree'
+        $out | Should Not Match 'Usage: '
+    }
+
+    It 'renders a usage-only entry without an example line' {
+        $script:CliSubtrees = @{}
+        $entry = @{ Cmd = 'calc'; Desc = '打开计算器'; Usage = @('calc') }
+        $out = (Format-CliDetail -Entry $entry -Group 'LAUNCHERS') -join "`n"
+        $out | Should Match 'Usage: calc'
+        $out | Should Not Match 'Example: '
+    }
+
+    It 'shows no usage block when the entry has no usage data' {
+        $script:CliSubtrees = @{}
+        $entry = @{ Cmd = 'calc'; Desc = '打开计算器' }
+        $out = (Format-CliDetail -Entry $entry -Group 'LAUNCHERS') -join "`n"
         $out | Should Not Match 'Usage: '
     }
 }
