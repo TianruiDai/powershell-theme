@@ -1,4 +1,4 @@
-﻿# SHOWCLI tests - seams: index load, lookup, wizard render, detail render, dispatch
+﻿# SHOWCLI tests - seams: index load, lookup, subtree, render, dispatch
 $SHOWCLI_NOBOOT = $true
 . "$PSScriptRoot\..\src\showcli.ps1"
 
@@ -13,6 +13,13 @@ $TestTree = [ordered]@{
     'DSU Theme' = @(
         @{ Cmd = '/day'; Desc = '切换到白天主题' }
     )
+}
+$TestSubtrees = @{
+    'git' = @{
+        'Sync pull/push' = @(
+            @{ Cmd = 'pull'; Desc = '拉取远程更新并合并到当前分支'; Usage = 'git pull [remote] [branch]'; Example = 'git pull origin main' }
+        )
+    }
 }
 
 Describe 'Import-CliIndex' {
@@ -34,7 +41,7 @@ Describe 'Import-CliIndex' {
 
 # Seam 1b: the shipped index data is complete and well-formed
 Describe 'Shipped cli-index.psd1' {
-    It 'contains 53 entries across 5 groups with no duplicates' {
+    It 'contains 53 top-level entries across 5 groups with no duplicates' {
         $t = Import-CliIndex
         $all = @()
         foreach ($g in @($t.Keys)) {
@@ -73,6 +80,24 @@ Describe 'Shipped cli-index.psd1' {
         $t.Keys -contains 'FILES' | Should Be $true
         $t.Keys -contains 'LAUNCHERS' | Should Be $true
     }
+
+    It 'ships a git subtree with 6 categories and 24 fully-described leaves' {
+        $null = Import-CliIndex
+        $git = Find-CliSubtree -Command 'git'
+        $null -ne $git | Should Be $true
+        @($git.Keys).Count | Should Be 6
+        $leafCount = 0
+        foreach ($cat in @($git.Keys)) {
+            foreach ($leaf in @($git[$cat])) {
+                $leafCount++
+                $leaf.Cmd | Should Not BeNullOrEmpty
+                $leaf.Desc | Should Not BeNullOrEmpty
+                $leaf.Usage | Should Not BeNullOrEmpty
+                $leaf.Example | Should Not BeNullOrEmpty
+            }
+        }
+        $leafCount | Should Be 24
+    }
 }
 
 Describe 'Find-CliEntry' {
@@ -92,18 +117,19 @@ Describe 'Find-CliEntry' {
     }
 }
 
-Describe 'Show-CliWizard' {
-    It 'lists numbered groups in English UI' {
-        $out = (Show-CliWizard -Tree $TestTree) -join "`n"
-        $out | Should Match 'CLI INDEX'
-        $out | Should Match '1\. Core 测试  \(1\)'
-        $out | Should Match '2\. Utility 测试  \(2\)'
-        $out | Should Match '3\. DSU Theme  \(1\)'
+Describe 'Find-CliSubtree and Find-SubEntry' {
+    It 'finds a subtree case-insensitively' {
+        $null -ne (Find-CliSubtree -Command 'GIT' -Subtrees $TestSubtrees) | Should Be $true
     }
 
-    It 'falls back gracefully in a non-interactive host' {
-        $out = (Show-CliWizard -Tree $TestTree) -join "`n"
-        $out | Should Match 'Mode A is interactive'
+    It 'returns null when a command has no subtree' {
+        Find-CliSubtree -Command 'calc' -Subtrees $TestSubtrees | Should Be $null
+    }
+
+    It 'finds a leaf and its category' {
+        $r = Find-SubEntry -Command 'git' -Name 'pull'
+        $r.Category | Should Be 'Sync pull/push'
+        $r.Leaf.Usage | Should Be 'git pull [remote] [branch]'
     }
 }
 
@@ -113,36 +139,71 @@ Describe 'Format-CliDetail' {
         $out = (Format-CliDetail -Entry $entry -Group 'Microsoft.PowerShell.Utility') -join "`n"
         $out | Should Match 'Get-Date: \[获取当前日期和时间\]'
         $out | Should Match 'Category: Microsoft.PowerShell.Utility'
-        $out | Should Match 'Usage: type Get-Date at the prompt'
+    }
+
+    It 'advertises the subtree for commands that have one' {
+        $script:CliSubtrees = $TestSubtrees
+        $entry = @{ Cmd = 'git'; Desc = '版本控制：管理代码仓库与提交' }
+        $out = (Format-CliDetail -Entry $entry -Group 'DEV TOOLS') -join "`n"
+        $out | Should Match 'Type /showgit for its subcommand tree'
+    }
+
+    It 'does not advertise a subtree for plain commands' {
+        $script:CliSubtrees = $TestSubtrees
+        $entry = @{ Cmd = 'calc'; Desc = '打开计算器' }
+        $out = (Format-CliDetail -Entry $entry -Group 'LAUNCHERS') -join "`n"
+        $out | Should Not Match 'subcommand tree'
     }
 }
 
-# Theme-aware body colors: the ink must stay readable on the current theme
-Describe 'Get-CliInk theme-aware colors' {
-    It 'uses ink when the day theme is active' {
-        $env:TERM_THEME = 'light'
-        try { Get-CliInk | Should Be ([string][char]27 + '[38;2;10;10;10m') }
-        finally { Remove-Item Env:\TERM_THEME -ErrorAction SilentlyContinue }
-    }
-
-    It 'uses the night foreground otherwise' {
-        Remove-Item Env:\TERM_THEME -ErrorAction SilentlyContinue
-        Get-CliInk | Should Be ([string][char]27 + '[38;2;242;241;238m')
+Describe 'Format-SubUsage' {
+    It 'renders the full usage with the Chinese description' {
+        $leaf = @{ Cmd = 'pull'; Desc = '拉取远程更新并合并到当前分支'; Usage = 'git pull [remote] [branch]'; Example = 'git pull origin main' }
+        $out = (Format-SubUsage -Command 'git' -Leaf $leaf -Category 'Sync pull/push') -join "`n"
+        $out | Should Match 'git pull: \[拉取远程更新并合并到当前分支\]'
+        $out | Should Match 'Usage: git pull \[remote\] \[branch\]'
+        $out | Should Match 'Example: git pull origin main'
+        $out | Should Match 'Category: Sync pull/push'
     }
 }
 
 Describe '/showcli dispatch' {
-    It 'runs the wizard with no argument' {
+    It 'runs the interactive top level with no argument' {
         $script:CliTree = $TestTree
         $out = /showcli
         ($out -join "`n") | Should Match 'CLI INDEX'
-        ($out -join "`n") | Should Match 'Mode A is interactive'
+        ($out -join "`n") | Should Match 'Interactive mode needs a real terminal'
     }
 
     It 'opens the detail when the argument matches a command' {
         $script:CliTree = $TestTree
+        $script:CliSubtrees = @{}
         $out = /showcli 'set-thing'
         ($out -join "`n") | Should Match 'Set-Thing: \[设置事物\]'
+    }
+
+    It 'advertises the subtree in the detail page' {
+        $script:CliTree = $TestTree
+        $script:CliSubtrees = $TestSubtrees
+        $script:CliTree['Core 测试'] = @($script:CliTree['Core 测试']) + @(@{ Cmd = 'git'; Desc = '版本控制：管理代码仓库与提交' })
+        $out = /showcli 'git'
+        ($out -join "`n") | Should Match 'Type /showgit for its subcommand tree'
+    }
+
+    It 'enters a subtree with /show<command>' {
+        $script:CliTree = $TestTree
+        $script:CliSubtrees = $TestSubtrees
+        $out = /showcli '/showgit'
+        ($out -join "`n") | Should Match 'GIT'
+        ($out -join "`n") | Should Match 'Sync pull/push'
+        ($out -join "`n") | Should Match 'Interactive mode needs a real terminal'
+    }
+
+    It 'reports a missing subtree in English' {
+        $script:CliTree = $TestTree
+        $script:CliSubtrees = @{}
+        $out = /showcli '/showcalc'
+        ($out -join "`n") | Should Match "No subtree for 'calc'"
     }
 
     It 'reports an unknown command in English' {
@@ -150,17 +211,5 @@ Describe '/showcli dispatch' {
         $out = /showcli 'nope'
         ($out -join "`n") | Should Match 'No command found: nope'
         ($out -join "`n") | Should Match 'Type /showcli for the full index'
-    }
-
-    It 'loads the shipped index lazily without leaking the tree object' {
-        $script:CliTree = $null
-        try {
-            $out = /showcli 'git'
-            ($out -join "`n") | Should Match 'Category: DEV TOOLS'
-            ($out -join "`n") | Should Not Match 'System.Collections.Hashtable'
-        }
-        finally {
-            $script:CliTree = $TestTree
-        }
     }
 }

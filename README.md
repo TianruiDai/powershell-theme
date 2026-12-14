@@ -12,10 +12,13 @@
 /showcli  # 命令行索引树
 ```
 
-`/showcli` 用法（A 模式：交互向导，界面英文、命令说明中文）：
+`/showcli` 用法（交互下钻，界面英文、命令说明中文）：
 
-- `/showcli` — 交互向导：编号下钻分类 → 敲命令名看详情 → `b` 返回 / `q` 退出
-- `/showcli <命令名>` — 直接查看单条命令详情（大小写不敏感，如 `/showcli get-process`）
+- `/showcli` — 进入 CLI INDEX：数字进组、`b` 返回、`q` 退出、敲命令名出详情、`/show<命令名>` 进入该命令的子命令子树
+- `/showcli <命令名>` — 直接查看单条命令详情（大小写不敏感）
+- `/showcli /show<命令名>` — 直接进入子命令子树（如 `/showcli /showgit`）
+
+有子树的命令（目前为 `git`：6 个操作分类、24 个子命令）在详情页会提示 `Type /showgit for its subcommand tree.`；子树叶子带完整用法（Usage 模板 + 示例 + 中文说明）。
 
 索引数据在 [data/cli-index.psd1](data/cli-index.psd1)：53 条精心挑选的"脱离鼠标"常用 CLI，分五组（`DEV TOOLS` / `SYSTEM` / `FILES` / `LAUNCHERS` / `DSU Theme`），界面英文、命令说明中文。增删命令：编辑 [tools/build-cli-index.ps1](tools/build-cli-index.ps1) 里的清单表（脚本会校验每条命令在本机真实存在），再运行：
 

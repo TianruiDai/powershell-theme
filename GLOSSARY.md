@@ -34,8 +34,12 @@ PSReadLine 对命令、参数、字符串等 token 的着色。受 16 个 Consol
 两条命令 `/day` 与 `/night`，把当前**主题**切到对应的**白天主题**或**黑夜主题**，并写入**主题状态文件**。
 
 **CLI 索引树（CLI index tree）**:
-命令 `/showcli` 展示的、按功能分组的常用命令行索引：A 模式交互向导（编号下钻分类、敲命令名看详情），也支持 `/showcli <命令名>` 直接查详情。收录"可脱离鼠标"的精选 CLI（开发工具、系统管理、文件操作、GUI 快捷启动四组，加 DSU Theme 组），界面语言为英文，命令功能说明为中文。索引数据静态存放于 `data/cli-index.psd1`，由 `tools/build-cli-index.ps1` 内的清单生成。
+命令 `/showcli` 展示的、按功能分组的常用命令行索引：交互下钻（顶层 CLI INDEX 编号进组、`b` 返回、`q` 退出、命令名看详情、`/show<命令名>` 进子树）。收录"可脱离鼠标"的精选 CLI（开发工具、系统管理、文件操作、GUI 快捷启动四组，加 DSU Theme 组），有子命令的工具（如 git）另挂**子命令子树（Subcommand subtree）**，叶子带完整用法。界面语言为英文，命令功能说明为中文。索引数据静态存放于 `data/cli-index.psd1`，由 `tools/build-cli-index.ps1` 内的清单生成。
 _Avoid_: 命令大全、命令手册
+
+**子命令子树（Subcommand subtree）**:
+挂在顶层命令之下的三层结构：命令 → 操作分类 → 子命令叶子（每个叶子带 `Usage` 用法模板、`Example` 示例与中文说明）。通过 `/show<命令名>` 进入，如 git 的 `Repository setup`、`Sync pull/push` 等分类。
+_Avoid_: 子命令列表、用法页
 
 **主题状态文件（Theme state file）**:
 记录"用户上次选择的主题"的持久化文件，新会话启动时读取它决定初始**主题**。首次使用时默认为**白天主题**。
