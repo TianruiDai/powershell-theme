@@ -257,7 +257,7 @@
         @{ Cmd = 'Wait-Job'; Desc = '等待作业完成' }
         @{ Cmd = 'Where-Object'; Desc = '按条件筛选对象' }
     )
-    'DSU 主题' = @(
+    'DSU Theme' = @(
         @{ Cmd = '/day'; Desc = '切换到白天（暖白）主题' }
         @{ Cmd = '/night'; Desc = '切换到黑夜（深色）主题' }
         @{ Cmd = '/showcli'; Desc = '展示命令行索引树' }

@@ -1,4 +1,4 @@
-﻿# SHOWCLI tests - five seams: index load, lookup, group render, detail render, dispatch
+﻿# SHOWCLI tests - seams: index load, lookup, wizard render, detail render, dispatch
 $SHOWCLI_NOBOOT = $true
 . "$PSScriptRoot\..\src\showcli.ps1"
 
@@ -10,7 +10,7 @@ $TestTree = [ordered]@{
     'Core 测试' = @(
         @{ Cmd = 'Get-Date'; Desc = '获取当前日期' }
     )
-    'DSU 主题' = @(
+    'DSU Theme' = @(
         @{ Cmd = '/day'; Desc = '切换到白天主题' }
     )
 }
@@ -54,9 +54,9 @@ Describe 'Shipped cli-index.psd1' {
         }
     }
 
-    It 'includes the DSU theme commands' {
+    It 'includes the DSU theme commands under the English group name' {
         $t = Import-CliIndex
-        $cmds = @($t['DSU 主题'] | ForEach-Object { $_.Cmd })
+        $cmds = @($t['DSU Theme'] | ForEach-Object { $_.Cmd })
         ($cmds -join ',') | Should Be '/day,/night,/showcli'
     }
 }
@@ -70,7 +70,7 @@ Describe 'Find-CliEntry' {
 
     It 'finds a slash-named command' {
         $r = Find-CliEntry -Name '/day' -Tree $TestTree
-        $r.Group | Should Be 'DSU 主题'
+        $r.Group | Should Be 'DSU Theme'
     }
 
     It 'returns null for an unknown command' {
@@ -78,36 +78,28 @@ Describe 'Find-CliEntry' {
     }
 }
 
-Describe 'Format-CliIndex' {
-    It 'lists groups with their command counts' {
-        $out = (Format-CliIndex -Tree $TestTree) -join "`n"
-        $out | Should Match 'Utility 测试'
-        $out | Should Match '\(2\)'
-        $out | Should Match 'Core 测试'
-        $out | Should Match 'DSU 主题'
-        $out | Should Match '\(1\)'
-    }
-}
-
-Describe 'Format-CliGroup' {
-    It 'renders entries in the 命令: [说明] format' {
-        $out = (Format-CliGroup -Group 'Utility 测试' -Tree $TestTree) -join "`n"
-        $out | Should Match 'Get-Thing: \[获取事物\]'
-        $out | Should Match 'Set-Thing: \[设置事物\]'
+Describe 'Show-CliWizard' {
+    It 'lists numbered groups in English UI' {
+        $out = (Show-CliWizard -Tree $TestTree) -join "`n"
+        $out | Should Match 'CLI INDEX'
+        $out | Should Match '1\. Core 测试  \(1\)'
+        $out | Should Match '2\. Utility 测试  \(2\)'
+        $out | Should Match '3\. DSU Theme  \(1\)'
     }
 
-    It 'throws for an unknown group' {
-        { Format-CliGroup -Group '不存在' -Tree $TestTree } | Should Throw
+    It 'falls back gracefully in a non-interactive host' {
+        $out = (Show-CliWizard -Tree $TestTree) -join "`n"
+        $out | Should Match 'Mode A is interactive'
     }
 }
 
 Describe 'Format-CliDetail' {
-    It 'renders the detail box with the format spec' {
-        $entry = @{ Cmd = '/clear'; Desc = '清除当前终端屏幕输出' }
-        $out = (Format-CliDetail -Entry $entry -Group '会话控制') -join "`n"
-        $out | Should Match '/clear: \[清除当前终端屏幕输出\]'
-        $out | Should Match '分类: 会话控制'
-        $out | Should Match '用法: 直接在提示符输入 /clear'
+    It 'keeps the Chinese description and uses English fields around it' {
+        $entry = @{ Cmd = 'Get-Date'; Desc = '获取当前日期和时间' }
+        $out = (Format-CliDetail -Entry $entry -Group 'Microsoft.PowerShell.Utility') -join "`n"
+        $out | Should Match 'Get-Date: \[获取当前日期和时间\]'
+        $out | Should Match 'Category: Microsoft.PowerShell.Utility'
+        $out | Should Match 'Usage: type Get-Date at the prompt'
     }
 }
 
@@ -123,29 +115,14 @@ Describe 'Get-CliInk theme-aware colors' {
         Remove-Item Env:\TERM_THEME -ErrorAction SilentlyContinue
         Get-CliInk | Should Be ([string][char]27 + '[38;2;242;241;238m')
     }
-
-    It 'renders the index with a readable ink under the night theme' {
-        $env:TERM_THEME = 'dark'
-        try {
-            $script:CliTree = $TestTree
-            $out = (Format-CliIndex -Tree $TestTree) -join "`n"
-            $out | Should Match ([regex]::Escape([string][char]27 + '[38;2;242;241;238m'))
-        }
-        finally { Remove-Item Env:\TERM_THEME -ErrorAction SilentlyContinue }
-    }
 }
 
 Describe '/showcli dispatch' {
-    It 'shows the index with no argument' {
+    It 'runs the wizard with no argument' {
         $script:CliTree = $TestTree
         $out = /showcli
-        ($out -join "`n") | Should Match 'Utility 测试'
-    }
-
-    It 'opens the group when the argument matches a group name' {
-        $script:CliTree = $TestTree
-        $out = /showcli 'Utility 测试'
-        ($out -join "`n") | Should Match 'Get-Thing: \[获取事物\]'
+        ($out -join "`n") | Should Match 'CLI INDEX'
+        ($out -join "`n") | Should Match 'Mode A is interactive'
     }
 
     It 'opens the detail when the argument matches a command' {
@@ -154,89 +131,22 @@ Describe '/showcli dispatch' {
         ($out -join "`n") | Should Match 'Set-Thing: \[设置事物\]'
     }
 
-    It 'reports an unknown argument' {
+    It 'reports an unknown command in English' {
         $script:CliTree = $TestTree
         $out = /showcli 'nope'
-        ($out -join "`n") | Should Match '未收录'
+        ($out -join "`n") | Should Match 'No command found: nope'
+        ($out -join "`n") | Should Match 'Type /showcli for the full index'
     }
 
     It 'loads the shipped index lazily without leaking the tree object' {
         $script:CliTree = $null
         try {
-            $out = /showcli
-            ($out -join "`n") | Should Match 'Microsoft.PowerShell.Utility'
+            $out = /showcli 'Get-Date'
+            ($out -join "`n") | Should Match 'Category: Microsoft.PowerShell.Utility'
             ($out -join "`n") | Should Not Match 'System.Collections.Hashtable'
         }
         finally {
             $script:CliTree = $TestTree
         }
-    }
-
-    It 'rejects a substring that is not a group-name suffix' {
-        $script:CliTree = $null
-        try {
-            $out = /showcli 'crosoft'
-            ($out -join "`n") | Should Match '未收录'
-        }
-        finally {
-            $script:CliTree = $TestTree
-        }
-    }
-
-    It 'accepts a trailing group short-name' {
-        $script:CliTree = $null
-        try {
-            $out = /showcli 'Management'
-            ($out -join "`n") | Should Match 'Get-Process: \[获取本机正在运行的进程\]'
-        }
-        finally {
-            $script:CliTree = $TestTree
-        }
-    }
-}
-
-Describe 'Group ordering' {
-    It 'puts the DSU theme group last in the index' {
-        $t = Import-CliIndex
-        $out = (Format-CliIndex -Tree $t) -join "`n"
-        $out | Should Match '└─ DSU 主题'
-    }
-
-    It 'lists the module groups alphabetically before it' {
-        $t = Import-CliIndex
-        $out = (Format-CliIndex -Tree $t) -join "`n"
-        $m = [regex]::Match($out, '(?s)├─ Microsoft\.PowerShell\.Core.*?├─ Microsoft\.PowerShell\.Management.*?├─ Microsoft\.PowerShell\.Utility')
-        $m.Success | Should Be $true
-    }
-}
-
-# A/B/C mode switching (variants promoted from the prototype)
-Describe '/showcli mode switching' {
-    It 'switches to hyperlink mode with /showcli C' {
-        $script:CliTree = $TestTree
-        $out = /showcli C
-        ($out -join "`n") | Should Match ([regex]::Escape([string][char]27 + ']8;;https://learn.microsoft.com/en-us/powershell/module/'))
-    }
-
-    It 'links theme commands to the GitHub repo instead of Learn' {
-        $script:CliTree = $TestTree
-        $out = /showcli C
-        ($out -join "`n") | Should Match ([regex]::Escape('https://github.com/TianruiDai/powershell-theme'))
-    }
-
-    It 'remembers the last mode for a bare /showcli' {
-        $script:CliTree = $TestTree
-        $null = /showcli C
-        $out = /showcli
-        ($out -join "`n") | Should Match 'Ctrl\+点击'
-        $null = /showcli B
-        $out = /showcli
-        ($out -join "`n") | Should Match '展开分类'
-    }
-
-    It '/showcli A falls back gracefully in a non-interactive host' {
-        $script:CliTree = $TestTree
-        $out = /showcli A
-        ($out -join "`n") | Should Match '交互式向导'
     }
 }

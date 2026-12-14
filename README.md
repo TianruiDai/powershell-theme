@@ -12,11 +12,10 @@
 /showcli  # 命令行索引树
 ```
 
-`/showcli` 用法：
+`/showcli` 用法（A 模式：交互向导，界面英文、命令说明中文）：
 
-- `/showcli` — 顶层分类（4 组：核心三件套 252 个 cmdlet + DSU 主题命令）与各组条数
-- `/showcli <分类名>` — 展开一个分类（支持短名，如 `/showcli Management`）
-- `/showcli <命令名>` — 查看单条命令详情（大小写不敏感，如 `/showcli get-process`）
+- `/showcli` — 交互向导：编号下钻分类 → 敲命令名看详情 → `b` 返回 / `q` 退出
+- `/showcli <命令名>` — 直接查看单条命令详情（大小写不敏感，如 `/showcli get-process`）
 
 索引数据在 [data/cli-index.psd1](data/cli-index.psd1)（255 条，含中文说明）。重新生成分三步：
 

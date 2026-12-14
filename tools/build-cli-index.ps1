@@ -61,7 +61,7 @@ foreach ($g in $groups.Keys) {
     }
     [void]$sb.AppendLine('    )')
 }
-[void]$sb.AppendLine("    'DSU 主题' = @(")
+[void]$sb.AppendLine("    'DSU Theme' = @(")
 [void]$sb.AppendLine("        @{ Cmd = '/day'; Desc = '切换到白天（暖白）主题' }")
 [void]$sb.AppendLine("        @{ Cmd = '/night'; Desc = '切换到黑夜（深色）主题' }")
 [void]$sb.AppendLine("        @{ Cmd = '/showcli'; Desc = '展示命令行索引树' }")
