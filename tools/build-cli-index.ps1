@@ -70,8 +70,8 @@ $inventory = [ordered]@{
 $subtrees = @{
     'git' = @{
         'Repository setup' = @(
-            @{ Cmd = 'init';   Desc = '在当前目录初始化 Git 仓库'; Usage = 'git init [目录]';           Example = 'git init my-project' }
-            @{ Cmd = 'clone';  Desc = '克隆远程仓库到本地';        Usage = 'git clone <url> [目录]';    Example = 'git clone https://github.com/x/y.git' }
+            @{ Cmd = 'init';   Desc = '在当前目录初始化 Git 仓库'; Usage = 'git init [dir]';           Example = 'git init my-project' }
+            @{ Cmd = 'clone';  Desc = '克隆远程仓库到本地';        Usage = 'git clone <url> [dir]';    Example = 'git clone https://github.com/x/y.git' }
         )
         'Sync pull/push' = @(
             @{ Cmd = 'pull';   Desc = '拉取远程更新并合并到当前分支'; Usage = 'git pull [remote] [branch]';  Example = 'git pull origin main' }
@@ -80,30 +80,30 @@ $subtrees = @{
             @{ Cmd = 'remote'; Desc = '查看或管理远程仓库地址';       Usage = 'git remote [-v]';             Example = 'git remote -v' }
         )
         'Commit & staging' = @(
-            @{ Cmd = 'add';     Desc = '把改动加入暂存区';        Usage = 'git add <文件|目录>';              Example = 'git add .' }
-            @{ Cmd = 'commit';  Desc = '提交暂存区的改动';        Usage = 'git commit -m "消息"';            Example = 'git commit -m "fix bug"' }
+            @{ Cmd = 'add';     Desc = '把改动加入暂存区';        Usage = 'git add <file|dir>';              Example = 'git add .' }
+            @{ Cmd = 'commit';  Desc = '提交暂存区的改动';        Usage = 'git commit -m "message"';         Example = 'git commit -m "fix bug"' }
             @{ Cmd = 'status';  Desc = '查看工作区与暂存区状态';  Usage = 'git status';                       Example = 'git status' }
-            @{ Cmd = 'diff';    Desc = '查看未暂存的改动';        Usage = 'git diff [文件]';                 Example = 'git diff src/main.ps1' }
+            @{ Cmd = 'diff';    Desc = '查看未暂存的改动';        Usage = 'git diff [file]';                 Example = 'git diff src/main.ps1' }
             @{ Cmd = 'reset';   Desc = '回退提交或改动';          Usage = 'git reset [--soft|--hard] <commit>'; Example = 'git reset --hard HEAD~1' }
-            @{ Cmd = 'restore'; Desc = '撤销工作区的改动';        Usage = 'git restore <文件>';              Example = 'git restore .' }
+            @{ Cmd = 'restore'; Desc = '撤销工作区的改动';        Usage = 'git restore <file>';              Example = 'git restore .' }
         )
         'Branching' = @(
-            @{ Cmd = 'branch';   Desc = '列出、创建或删除分支';  Usage = 'git branch [-a|-d <名字>]';   Example = 'git branch -d old-feature' }
-            @{ Cmd = 'checkout'; Desc = '切换分支或恢复文件';    Usage = 'git checkout <分支>';         Example = 'git checkout main' }
-            @{ Cmd = 'switch';   Desc = '切换分支（新版推荐）';  Usage = 'git switch <分支>';           Example = 'git switch -c new-feature' }
-            @{ Cmd = 'merge';    Desc = '把指定分支合并到当前分支'; Usage = 'git merge <分支>';        Example = 'git merge feature-x' }
-            @{ Cmd = 'rebase';   Desc = '把当前分支变基到指定分支'; Usage = 'git rebase <分支>';       Example = 'git rebase main' }
+            @{ Cmd = 'branch';   Desc = '列出、创建或删除分支';  Usage = 'git branch [-a|-d <name>]';   Example = 'git branch -d old-feature' }
+            @{ Cmd = 'checkout'; Desc = '切换分支或恢复文件';    Usage = 'git checkout <branch>';      Example = 'git checkout main' }
+            @{ Cmd = 'switch';   Desc = '切换分支（新版推荐）';  Usage = 'git switch <branch>';        Example = 'git switch -c new-feature' }
+            @{ Cmd = 'merge';    Desc = '把指定分支合并到当前分支'; Usage = 'git merge <branch>';     Example = 'git merge feature-x' }
+            @{ Cmd = 'rebase';   Desc = '把当前分支变基到指定分支'; Usage = 'git rebase <branch>';    Example = 'git rebase main' }
             @{ Cmd = 'stash';    Desc = '暂存当前改动或恢复';    Usage = 'git stash [pop|list]';        Example = 'git stash pop' }
         )
         'History' = @(
             @{ Cmd = 'log';    Desc = '查看提交历史';            Usage = 'git log [--oneline --graph]'; Example = 'git log --oneline --graph' }
             @{ Cmd = 'show';   Desc = '查看某次提交的详细内容';  Usage = 'git show <commit>';           Example = 'git show HEAD' }
-            @{ Cmd = 'blame';  Desc = '查看文件每行的修改者';    Usage = 'git blame <文件>';            Example = 'git blame src/main.ps1' }
+            @{ Cmd = 'blame';  Desc = '查看文件每行的修改者';    Usage = 'git blame <file>';            Example = 'git blame src/main.ps1' }
             @{ Cmd = 'reflog'; Desc = '查看所有 HEAD 变更记录';  Usage = 'git reflog';                  Example = 'git reflog' }
         )
         'Tags & config' = @(
-            @{ Cmd = 'tag';    Desc = '创建或列出标签';          Usage = 'git tag [-a <名字>]';         Example = 'git tag -a v1.0 -m "release"' }
-            @{ Cmd = 'config'; Desc = '查看或设置 Git 配置';     Usage = 'git config [--global] <键>';  Example = 'git config --global user.name' }
+            @{ Cmd = 'tag';    Desc = '创建或列出标签';          Usage = 'git tag [-a <name>]';         Example = 'git tag -a v1.0 -m "release"' }
+            @{ Cmd = 'config'; Desc = '查看或设置 Git 配置';     Usage = 'git config [--global] <key>';  Example = 'git config --global user.name' }
         )
     }
 }
@@ -146,10 +146,11 @@ foreach ($cmdName in $subtrees.Keys) {
     foreach ($cat in $subtrees[$cmdName].Keys) {
         [void]$sb.AppendLine("            '$cat' = @(")
         foreach ($leaf in $subtrees[$cmdName][$cat]) {
+            $leafCmd = ([string]$leaf.Cmd) -replace "'", "''"
             $desc = ([string]$leaf.Desc) -replace "'", "''"
             $usage = ([string]$leaf.Usage) -replace "'", "''"
             $example = ([string]$leaf.Example) -replace "'", "''"
-            [void]$sb.AppendLine("                @{ Cmd = '$($leaf.Cmd)'; Desc = '$desc'; Usage = '$usage'; Example = '$example' }")
+            [void]$sb.AppendLine("                @{ Cmd = '$leafCmd'; Desc = '$desc'; Usage = '$usage'; Example = '$example' }")
         }
         [void]$sb.AppendLine('            )')
     }

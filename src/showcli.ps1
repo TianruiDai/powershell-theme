@@ -8,6 +8,7 @@
 $script:CliIndexPath = Join-Path $PSScriptRoot '..\data\cli-index.psd1'
 $script:CliTree = $null
 $script:CliSubtrees = @{}
+$script:CliSubtreesKey = 'Subtrees'
 
 $script:CliReset = [string][char]27 + '[0m'
 $script:CliOrange = [string][char]27 + '[38;2;255;117;0m'
@@ -32,9 +33,9 @@ function Import-CliIndex {
     $data = Import-PowerShellDataFile -LiteralPath $Path
     $script:CliTree = @{}
     foreach ($key in @($data.Keys)) {
-        if ($key -ine 'Subtrees') { $script:CliTree[$key] = $data[$key] }
+        if ($key -ine $script:CliSubtreesKey) { $script:CliTree[$key] = $data[$key] }
     }
-    $script:CliSubtrees = if ($data.ContainsKey('Subtrees')) { $data['Subtrees'] } else { @{} }
+    $script:CliSubtrees = if ($data.ContainsKey($script:CliSubtreesKey)) { $data[$script:CliSubtreesKey] } else { @{} }
     return $script:CliTree
 }
 
@@ -65,7 +66,7 @@ function Find-CliSubtree {
     return $null
 }
 
-function Find-SubEntry {
+function Find-CliSubEntry {
     param(
         [string]$Command,
         [string]$Name
@@ -107,7 +108,7 @@ function Format-CliDetail {
     return $lines
 }
 
-function Format-SubUsage {
+function Format-CliSubUsage {
     param(
         [Parameter(Mandatory = $true)]
         [string]$Command,
@@ -140,10 +141,18 @@ function Show-CliTop {
     while ($true) {
         $lines | ForEach-Object { Write-Host $_ }
         try { $pick = Read-Host ((Get-CliMuted) + 'Number = group, command = detail, /show<command> = subtree, q = quit' + $script:CliReset) }
-        catch { $lines += 'Interactive mode needs a real terminal.'; return $lines }
-        if ($pick -ieq 'q') { return $lines }
-        if ($pick -match '^\d+$' -and [int]$pick -ge 1 -and [int]$pick -le $groups.Count) {
-            Show-CliGroup -Group $groups[[int]$pick - 1]
+        catch {
+            if ($_.Exception.Message -eq 'CLI_QUIT') { throw }
+            $lines += 'Interactive mode needs a real terminal.'; return $lines
+        }
+        if ($pick -ieq 'q') { throw 'CLI_QUIT' }
+        if ($pick -match '^\d+$') {
+            if ([int]$pick -ge 1 -and [int]$pick -le $groups.Count) {
+                Show-CliGroup -Group $groups[[int]$pick - 1]
+            }
+            else {
+                Write-Host '  Invalid number.'
+            }
             continue
         }
         if ($pick -match '^/show(.+)$') {
@@ -168,11 +177,14 @@ function Show-CliGroup {
     while ($true) {
         $lines | ForEach-Object { Write-Host $_ }
         try { $pick = Read-Host ((Get-CliMuted) + 'b = back, q = quit, command = detail, /show<command> = subtree' + $script:CliReset) }
-        catch { Write-Host 'Interactive mode needs a real terminal.'; return }
-        if ($pick -ieq 'q') { return }
+        catch {
+            if ($_.Exception.Message -eq 'CLI_QUIT') { throw }
+            Write-Host 'Interactive mode needs a real terminal.'; return
+        }
+        if ($pick -ieq 'q') { throw 'CLI_QUIT' }
         if ($pick -ieq 'b') { return }
         if ($pick -match '^/show(.+)$') {
-            if ($null -ne (Find-CliSubtree -Command $Matches[1])) { Show-CliSubtree -Command $Matches[1]; return }
+            if ($null -ne (Find-CliSubtree -Command $Matches[1])) { Show-CliSubtree -Command $Matches[1]; continue }
             Write-Host ("  No subtree for '" + $Matches[1] + "'.")
             continue
         }
@@ -196,8 +208,11 @@ function Show-CliSubtree {
     while ($true) {
         $lines | ForEach-Object { Write-Host $_ }
         try { $pick = Read-Host ((Get-CliMuted) + 'Number = category, b = back, q = quit' + $script:CliReset) }
-        catch { $lines += 'Interactive mode needs a real terminal.'; return $lines }
-        if ($pick -ieq 'q') { return $lines }
+        catch {
+            if ($_.Exception.Message -eq 'CLI_QUIT') { throw }
+            $lines += 'Interactive mode needs a real terminal.'; return $lines
+        }
+        if ($pick -ieq 'q') { throw 'CLI_QUIT' }
         if ($pick -ieq 'b') { return $lines }
         if ($pick -match '^\d+$' -and [int]$pick -ge 1 -and [int]$pick -le $cats.Count) {
             Show-CliLeaves -Command $Command -Category $cats[[int]$pick - 1]
@@ -219,11 +234,14 @@ function Show-CliLeaves {
     while ($true) {
         $lines | ForEach-Object { Write-Host $_ }
         try { $pick = Read-Host ((Get-CliMuted) + 'Subcommand = full usage, b = back, q = quit' + $script:CliReset) }
-        catch { Write-Host 'Interactive mode needs a real terminal.'; return }
-        if ($pick -ieq 'q') { return }
+        catch {
+            if ($_.Exception.Message -eq 'CLI_QUIT') { throw }
+            Write-Host 'Interactive mode needs a real terminal.'; return
+        }
+        if ($pick -ieq 'q') { throw 'CLI_QUIT' }
         if ($pick -ieq 'b') { return }
-        $hit = Find-SubEntry -Command $Command -Name $pick
-        if ($null -ne $hit) { Format-SubUsage -Command $Command -Leaf $hit.Leaf -Category $hit.Category | ForEach-Object { Write-Host $_ }; continue }
+        $hit = Find-CliSubEntry -Command $Command -Name $pick
+        if ($null -ne $hit) { Format-CliSubUsage -Command $Command -Leaf $hit.Leaf -Category $hit.Category | ForEach-Object { Write-Host $_ }; continue }
         Write-Host "  Subcommand not found: $pick"
     }
 }
@@ -232,25 +250,31 @@ function /showcli {
     param([string]$Arg)
     if ($null -eq $script:CliTree) { $null = Import-CliIndex }
 
-    if (-not $Arg) {
-        return (Show-CliTop)
-    }
-
-    if ($Arg -match '^/show(.+)$') {
-        if ($null -eq (Find-CliSubtree -Command $Matches[1])) {
-            $lines = @("No subtree for '" + $Matches[1] + "'.")
-            return $lines
+    try {
+        if (-not $Arg) {
+            return (Show-CliTop)
         }
-        return (Show-CliSubtree -Command $Matches[1])
-    }
 
-    $hit = Find-CliEntry -Name $Arg
-    if ($null -ne $hit) {
-        return (Format-CliDetail -Entry $hit.Entry -Group $hit.Group)
+        if ($Arg -match '^/show(.+)$') {
+            if ($null -eq (Find-CliSubtree -Command $Matches[1])) {
+                $lines = @("No subtree for '" + $Matches[1] + "'.")
+                return $lines
+            }
+            return (Show-CliSubtree -Command $Matches[1])
+        }
+
+        $hit = Find-CliEntry -Name $Arg
+        if ($null -ne $hit) {
+            return (Format-CliDetail -Entry $hit.Entry -Group $hit.Group)
+        }
+        $lines = @("No command found: $Arg")
+        $lines += ((Get-CliMuted) + 'Type /showcli for the full index.' + $script:CliReset)
+        return $lines
     }
-    $lines = @("No command found: $Arg")
-    $lines += ((Get-CliMuted) + 'Type /showcli for the full index.' + $script:CliReset)
-    return $lines
+    catch {
+        if ($_.Exception.Message -eq 'CLI_QUIT') { return }
+        throw
+    }
 }
 
 if (-not $SHOWCLI_NOBOOT) {

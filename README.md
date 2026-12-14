@@ -39,8 +39,8 @@
 | `data/cli-index.psd1` | 索引数据：255 条命令（252 cmdlet + 3 主题命令）及中文说明 |
 | `tools/build-cli-index.ps1` | 从本机 `Get-Command` 重新生成索引数据 |
 | `install.ps1` | 幂等安装器：写入 WT 配色方案、接线 profile（可重跑） |
-| `tests/dsu-theme.Tests.ps1` | 主题 Pester 3 测试（45 项） |
-| `tests/showcli.Tests.ps1` | 索引树 Pester 3 测试（17 项） |
+| `tests/dsu-theme.Tests.ps1` | 主题 Pester 3 测试（49 项） |
+| `tests/showcli.Tests.ps1` | 索引树 Pester 3 测试（25 项） |
 | `GLOSSARY.md` | 项目术语表 |
 | `~/.ps-theme.json` | 主题状态文件 |
 | `...\Documents\WindowsPowerShell\Microsoft.PowerShell_profile.ps1` | 各一行 dot-source 到主题核心与索引树模块（install.ps1 追加式接线） |

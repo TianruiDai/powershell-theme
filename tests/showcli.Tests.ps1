@@ -117,7 +117,7 @@ Describe 'Find-CliEntry' {
     }
 }
 
-Describe 'Find-CliSubtree and Find-SubEntry' {
+Describe 'Find-CliSubtree and Find-CliSubEntry' {
     It 'finds a subtree case-insensitively' {
         $null -ne (Find-CliSubtree -Command 'GIT' -Subtrees $TestSubtrees) | Should Be $true
     }
@@ -127,7 +127,7 @@ Describe 'Find-CliSubtree and Find-SubEntry' {
     }
 
     It 'finds a leaf and its category' {
-        $r = Find-SubEntry -Command 'git' -Name 'pull'
+        $r = Find-CliSubEntry -Command 'git' -Name 'pull'
         $r.Category | Should Be 'Sync pull/push'
         $r.Leaf.Usage | Should Be 'git pull [remote] [branch]'
     }
@@ -156,10 +156,10 @@ Describe 'Format-CliDetail' {
     }
 }
 
-Describe 'Format-SubUsage' {
+Describe 'Format-CliSubUsage' {
     It 'renders the full usage with the Chinese description' {
         $leaf = @{ Cmd = 'pull'; Desc = '拉取远程更新并合并到当前分支'; Usage = 'git pull [remote] [branch]'; Example = 'git pull origin main' }
-        $out = (Format-SubUsage -Command 'git' -Leaf $leaf -Category 'Sync pull/push') -join "`n"
+        $out = (Format-CliSubUsage -Command 'git' -Leaf $leaf -Category 'Sync pull/push') -join "`n"
         $out | Should Match 'git pull: \[拉取远程更新并合并到当前分支\]'
         $out | Should Match 'Usage: git pull \[remote\] \[branch\]'
         $out | Should Match 'Example: git pull origin main'
@@ -183,9 +183,8 @@ Describe '/showcli dispatch' {
     }
 
     It 'advertises the subtree in the detail page' {
-        $script:CliTree = $TestTree
+        $script:CliTree = @{ 'Core 测试' = @(@{ Cmd = 'git'; Desc = '版本控制：管理代码仓库与提交' }) }
         $script:CliSubtrees = $TestSubtrees
-        $script:CliTree['Core 测试'] = @($script:CliTree['Core 测试']) + @(@{ Cmd = 'git'; Desc = '版本控制：管理代码仓库与提交' })
         $out = /showcli 'git'
         ($out -join "`n") | Should Match 'Type /showgit for its subcommand tree'
     }
@@ -211,5 +210,17 @@ Describe '/showcli dispatch' {
         $out = /showcli 'nope'
         ($out -join "`n") | Should Match 'No command found: nope'
         ($out -join "`n") | Should Match 'Type /showcli for the full index'
+    }
+
+    It 'q quits the whole /showcli without throwing' {
+        $script:CliTree = $TestTree
+        Mock Read-Host { 'q' }
+        try {
+            { /showcli } | Should Not Throw
+        }
+        finally {
+            . "$PSScriptRoot\..\src\showcli.ps1"
+            $script:CliTree = $TestTree
+        }
     }
 }
