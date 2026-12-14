@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="1200" height="420" viewBox="0 0 1200 420"
+     role="img" aria-labelledby="title desc">
+  <title id="title">PowerShell Theme - DSU style</title>
+  <desc id="desc">A Windows PowerShell terminal themed after the DSU startup screen: warm-white day and dark night palettes switched with /day and /night, plus a keyboard-driven CLI index tree via /showcli. The right side shows the real startup banner, prompt and index rendered inside a terminal window.</desc>
+
+  <defs>
+    <linearGradient id="card" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#eceae6"/>
+      <stop offset="1" stop-color="#e5e3df"/>
+    </linearGradient>
+  </defs>
+
+  <!-- canvas -->
+  <rect width="1200" height="420" rx="26" fill="#0b0b0c"/>
+  <rect x="1" y="1" width="1198" height="418" rx="25" fill="none" stroke="#ffffff" stroke-opacity="0.10" stroke-width="1"/>
+
+  <!-- title block -->
+  <g id="title-block" transform="translate(56 76)">
+    <text x="0" y="0" font-family="Consolas, 'Cascadia Mono', ui-monospace, monospace" font-size="19" letter-spacing="2" fill="#ff7500">WINDOWS POWERSHELL · THEME + CLI INDEX</text>
+    <text x="0" y="62" font-family="Bahnschrift, 'Segoe UI', sans-serif" font-size="56" font-weight="700" letter-spacing="1" fill="#f2f1ee">POWERSHELL THEME</text>
+    <text x="0" y="104" font-family="Bahnschrift, 'Segoe UI', sans-serif" font-size="28" letter-spacing="6" fill="#85847f">DSU STYLE · DAY / NIGHT · KEYBOARD FIRST</text>
+    <text x="0" y="160" font-family="'Microsoft YaHei', 'Segoe UI', sans-serif" font-size="22" fill="#cfcecb">把 Windows PowerShell 换成 dsh 开机界面风格的双主题终端，</text>
+    <text x="0" y="190" font-family="'Microsoft YaHei', 'Segoe UI', sans-serif" font-size="22" fill="#cfcecb">外加一棵敲键盘就能查的「脱离鼠标」命令行索引树。</text>
+
+    <g transform="translate(0 236)">
+      <rect x="0" y="0" width="118" height="44" rx="8" fill="#1a1a1d" stroke="#ffffff" stroke-opacity="0.14"/>
+      <text x="16" y="29" font-family="Consolas, 'Cascadia Mono', ui-monospace, monospace" font-size="20" fill="#ff7500">&#10095;</text>
+      <text x="38" y="29" font-family="Consolas, 'Cascadia Mono', ui-monospace, monospace" font-size="20" fill="#f2f1ee">/day</text>
+      <rect x="132" y="0" width="132" height="44" rx="8" fill="#1a1a1d" stroke="#ffffff" stroke-opacity="0.14"/>
+      <text x="148" y="29" font-family="Consolas, 'Cascadia Mono', ui-monospace, monospace" font-size="20" fill="#ff7500">&#10095;</text>
+      <text x="170" y="29" font-family="Consolas, 'Cascadia Mono', ui-monospace, monospace" font-size="20" fill="#f2f1ee">/night</text>
+      <rect x="278" y="0" width="166" height="44" rx="8" fill="#1a1a1d" stroke="#ffffff" stroke-opacity="0.14"/>
+      <text x="294" y="29" font-family="Consolas, 'Cascadia Mono', ui-monospace, monospace" font-size="20" fill="#ff7500">&#10095;</text>
+      <text x="316" y="29" font-family="Consolas, 'Cascadia Mono', ui-monospace, monospace" font-size="20" fill="#f2f1ee">/showcli</text>
+    </g>
+  </g>
+
+  <!-- terminal window: real output -->
+  <g id="terminal-proof" transform="translate(720 24)">
+    <rect width="440" height="372" rx="14" fill="url(#card)" stroke="#0a0a0a" stroke-opacity="0.12"/>
+    <circle cx="32" cy="34" r="6" fill="#ff7500"/>
+    <circle cx="52" cy="34" r="6" fill="#85847f"/>
+    <circle cx="72" cy="34" r="6" fill="#c9c6bf"/>
+    <text x="92" y="40" font-family="Consolas, 'Cascadia Mono', ui-monospace, monospace" font-size="17" fill="#7a7873">Windows PowerShell</text>
+    <line x1="24" y1="56" x2="416" y2="56" stroke="#0a0a0a" stroke-opacity="0.12"/>
+
+    <g font-family="Consolas, 'Cascadia Mono', ui-monospace, monospace" fill="#0a0a0a">
+      <text x="28" y="92" font-size="21" letter-spacing="1">D E E P S E E K</text>
+      <text x="28" y="118" font-size="16" letter-spacing="1">SYNTHESIZE INTELLIGENCE</text>
+      <text x="28" y="144" font-size="21" letter-spacing="1">H A R N E S S   O S</text>
+      <text x="28" y="176" font-size="14" letter-spacing="1"><tspan fill="#ff7500">[ 01/01 ]</tspan> <tspan fill="#7a7873">AUTHORIZATION · REV 0.1.0 ·</tspan> <tspan fill="#ff7500">12:50</tspan></text>
+      <text x="28" y="212" font-size="15">DEEPSEEK HARNESS · ~/Desktop/powershell-theme · <tspan fill="#ff7500">12:50:16</tspan></text>
+      <text x="28" y="240" font-size="15"><tspan fill="#ff7500">&#10095;</tspan> /showcli</text>
+      <text x="28" y="270" font-size="15" fill="#ff7500">CLI INDEX</text>
+      <text x="28" y="296" font-size="15">  &#9500;&#9472; DEV TOOLS  (11)</text>
+      <text x="28" y="320" font-size="15">  &#9500;&#9472; SYSTEM  (14)</text>
+      <text x="28" y="344" font-size="15">  &#9500;&#9472; FILES  (8)</text>
+      <text x="28" y="368" font-size="15">  &#9492;&#9472; DSU Theme  (3)</text>
+    </g>
+  </g>
+
+  <!-- footer metadata -->
+  <g id="metadata" transform="translate(56 396)">
+    <text x="0" y="0" font-family="Consolas, 'Cascadia Mono', ui-monospace, monospace" font-size="15" letter-spacing="1" fill="#85847f">ALL TESTS GREEN · VIA tools/check.ps1 · WARM WHITE #E5E3DF · ACCENT #FF7500</text>
+  </g>
+</svg>
