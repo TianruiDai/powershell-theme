@@ -14,6 +14,7 @@ $script:DsuSchemes = @{
         brightBlack = '#3a3936'; brightRed = '#ff3b30'; brightGreen = '#8aa77e'
         brightYellow = '#ff7500'; brightBlue = '#3d8cd4'; brightPurple = '#8a79c0'
         brightCyan = '#6ba7a8'; brightWhite = '#f7f4ec'
+        accent = '#ff7500'; muted = '#7a7873'
     }
     night = @{
         name = 'DSU Night'
@@ -24,6 +25,7 @@ $script:DsuSchemes = @{
         brightBlack = '#85847f'; brightRed = '#ff3b30'; brightGreen = '#6f8f68'
         brightYellow = '#ff7500'; brightBlue = '#4a9be0'; brightPurple = '#9d8ad6'
         brightCyan = '#7fb4b5'; brightWhite = '#ffffff'
+        accent = '#ff7500'; muted = '#85847f'
     }
 }
 
@@ -105,7 +107,7 @@ function Format-DsuPath {
     return $p.Substring(0, $head) + '…' + $p.Substring($p.Length - $tail)
 }
 
-function Set-DsuDefaultsScheme {
+function Edit-DsuDefaultsScheme {
     param(
         [Parameter(Mandatory = $true)]
         [string]$Text,
@@ -166,8 +168,8 @@ function Format-DsuBanner {
     )
     $s = Get-DsuScheme -Name $Theme
     $fg = Convert-DsuHexToAnsi $s.foreground
-    $orange = Convert-DsuHexToAnsi '#ff7500'
-    $muted = Convert-DsuHexToAnsi $(if ($Theme -eq 'day') { '#7a7873' } else { '#85847f' })
+    $orange = Convert-DsuHexToAnsi $s.accent
+    $muted = Convert-DsuHexToAnsi $s.muted
     $R = $script:DsuReset
     $status = $orange + '[ 01/01 ]' + $R + ' ' + $muted +
         'AUTHORIZATION · REV 0.1.0 · ' + $Now.ToString('yyyy-MM-dd') + ' ' +
@@ -192,8 +194,8 @@ function Format-DsuPrompt {
     )
     $s = Get-DsuScheme -Name $Theme
     $fg = Convert-DsuHexToAnsi $s.foreground
-    $orange = Convert-DsuHexToAnsi '#ff7500'
-    $muted = Convert-DsuHexToAnsi $(if ($Theme -eq 'day') { '#7a7873' } else { '#85847f' })
+    $orange = Convert-DsuHexToAnsi $s.accent
+    $muted = Convert-DsuHexToAnsi $s.muted
     $R = $script:DsuReset
     $pathText = Format-DsuPath -Path $Path -HomePath $HomePath
     $line1 = $fg + 'DEEPSEEK HARNESS' + $R + ' · ' + $muted + $pathText + $R +
@@ -205,6 +207,32 @@ function Format-DsuPrompt {
 $script:DsuWtSettingsPath = Join-Path $env:LOCALAPPDATA 'Packages\Microsoft.WindowsTerminal_8wekyb3d8bbwe\LocalState\settings.json'
 $script:DsuCurrentTheme = 'day'
 
+function Test-DsuSchemeInstalled {
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$Text,
+        [Parameter(Mandatory = $true)]
+        [string]$SchemeName
+    )
+    $lines = $Text -split "`r?`n"
+    $mode = 'outside'
+    $depth = 0
+    foreach ($line in $lines) {
+        if ($mode -eq 'outside') {
+            if ($line -match '^\s*"schemes"\s*:\s*') { $mode = 'pending' }
+        }
+        if ($mode -eq 'pending') {
+            if ($line -match '\[') { $mode = 'inside'; $depth = 1 }
+        }
+        if ($mode -eq 'inside') {
+            if ($line -match ('"name"\s*:\s*"' + [regex]::Escape($SchemeName) + '"')) { return $true }
+            $depth += ([regex]::Matches($line, '[\{\[]')).Count - ([regex]::Matches($line, '[\}\]]')).Count
+            if ($depth -le 0) { $mode = 'outside'; $depth = 0 }
+        }
+    }
+    return $false
+}
+
 function Set-DsuTheme {
     param(
         [Parameter(Mandatory = $true)]
@@ -214,20 +242,22 @@ function Set-DsuTheme {
         [string]$StatePath = $script:DsuStatePath,
         [switch]$Quiet
     )
-    Write-DsuState -Path $StatePath -Theme $Name
-    $script:DsuCurrentTheme = $Name
+    $scheme = Get-DsuScheme -Name $Name
 
+    # Update Windows Terminal first; only persist state once the switch succeeded.
     if (Test-Path -LiteralPath $SettingsPath) {
-        $scheme = Get-DsuScheme -Name $Name
         $text = [System.IO.File]::ReadAllText($SettingsPath)
-        if ($text -notmatch ('"name"\s*:\s*"' + [regex]::Escape($scheme.name) + '"')) {
-            throw "Scheme '$($scheme.name)' is not installed in Windows Terminal settings. Run the installer first."
+        if (-not (Test-DsuSchemeInstalled -Text $text -SchemeName $scheme.name)) {
+            throw "Scheme '$($scheme.name)' is not installed in Windows Terminal settings. Run install.ps1 first."
         }
-        $updated = Set-DsuDefaultsScheme -Text $text -SchemeName $scheme.name
+        $updated = Edit-DsuDefaultsScheme -Text $text -SchemeName $scheme.name
         $tmp = $SettingsPath + '.tmp'
         [System.IO.File]::WriteAllText($tmp, $updated, (New-Object System.Text.UTF8Encoding($false)))
         Move-Item -LiteralPath $tmp -Destination $SettingsPath -Force
     }
+
+    Write-DsuState -Path $StatePath -Theme $Name
+    $script:DsuCurrentTheme = $Name
 
     if (Get-Module PSReadLine) {
         Set-PSReadLineOption -Colors $script:DsuReadLineColors[$Name]
@@ -235,8 +265,7 @@ function Set-DsuTheme {
     $env:TERM_THEME = if ($Name -eq 'day') { 'light' } else { 'dark' }
 
     if (-not $Quiet) {
-        $scheme = Get-DsuScheme -Name $Name
-        Write-Host ((Convert-DsuHexToAnsi '#ff7500') + 'Theme -> ' + $scheme.name + $script:DsuReset)
+        Write-Host ((Convert-DsuHexToAnsi $scheme.accent) + 'Theme -> ' + $scheme.name + $script:DsuReset)
     }
 }
 

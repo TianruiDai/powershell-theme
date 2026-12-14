@@ -20,11 +20,20 @@
 | 文件 | 作用 |
 |---|---|
 | `src/dsu-theme.ps1` | 主题核心：色板、banner、prompt、高亮映射、切换函数 |
-| `tests/dsu-theme.Tests.ps1` | Pester 3 测试（38 项） |
+| `install.ps1` | 幂等安装器：写入 WT 配色方案、接线 profile（可重跑） |
+| `tests/dsu-theme.Tests.ps1` | Pester 3 测试（45 项） |
 | `GLOSSARY.md` | 项目术语表 |
 | `~/.ps-theme.json` | 主题状态文件 |
 | `...\Documents\WindowsPowerShell\Microsoft.PowerShell_profile.ps1` | 一行 dot-source 到上面的核心模块 |
 | `...\Microsoft.WindowsTerminal_*\LocalState\settings.json` | 含 `DSU Day` / `DSU Night` 两个配色方案，defaults 指向当前主题 |
+
+安装或重装：
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
+```
+
+脚本会先备份 `settings.json` 与 profile（`.bak-时间戳`），再写入两个配色方案并接线 profile；重复运行安全。
 
 ## 开发
 
@@ -53,7 +62,8 @@ foreach ($f in @('src\dsu-theme.ps1', 'tests\dsu-theme.Tests.ps1')) {
 - banner 与 prompt 使用 ANSI 24 位真彩色，仅在 Windows Terminal 的 ConPTY 下渲染；旧 conhost 不做保证。
 - 终端没有 letter-spacing，宽字距以字符间空格近似。
 - 函数名 `/day`、`/night` 在 PowerShell 5.1 实测可定义、可调用；在表达式/管道等上下文需写成 `& /day`。
+- `Edit-DsuDefaultsScheme` 按行解析，只支持多行格式的 settings.json（Windows Terminal 自身写入的就是多行格式）。
 
 ## 备份
 
-安装时对 `settings.json` 与 profile 各留了一份 `.bak-YYYYMMDD-HHmmss` 备份（位于原文件同目录）。
+安装器每次运行都会对 `settings.json` 与 profile 留一份 `.bak-YYYYMMDD-HHmmss` 备份（位于原文件同目录）。

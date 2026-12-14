@@ -52,6 +52,7 @@ $DayExpected = @{
     brightBlack = '#3a3936'; brightRed = '#ff3b30'; brightGreen = '#8aa77e'
     brightYellow = '#ff7500'; brightBlue = '#3d8cd4'; brightPurple = '#8a79c0'
     brightCyan = '#6ba7a8'; brightWhite = '#f7f4ec'
+    accent = '#ff7500'; muted = '#7a7873'
 }
 $NightExpected = @{
     name = 'DSU Night'
@@ -62,6 +63,7 @@ $NightExpected = @{
     brightBlack = '#85847f'; brightRed = '#ff3b30'; brightGreen = '#6f8f68'
     brightYellow = '#ff7500'; brightBlue = '#4a9be0'; brightPurple = '#9d8ad6'
     brightCyan = '#7fb4b5'; brightWhite = '#ffffff'
+    accent = '#ff7500'; muted = '#85847f'
 }
 
 Describe 'Get-DsuScheme' {
@@ -126,7 +128,7 @@ Describe 'Format-DsuPath' {
 }
 
 # Seam C: Windows Terminal settings.json text transform
-Describe 'Set-DsuDefaultsScheme' {
+Describe 'Edit-DsuDefaultsScheme' {
     $sample = @"
 // Windows Terminal settings
 {
@@ -140,17 +142,17 @@ Describe 'Set-DsuDefaultsScheme' {
 "@
 
     It 'replaces the defaults colorScheme with the requested scheme' {
-        $out = Set-DsuDefaultsScheme -Text $sample -SchemeName 'DSU Night'
+        $out = Edit-DsuDefaultsScheme -Text $sample -SchemeName 'DSU Night'
         $out | Should Match '"colorScheme"\s*:\s*"DSU Night"'
     }
 
     It 'removes the previous scheme name' {
-        $out = Set-DsuDefaultsScheme -Text $sample -SchemeName 'DSU Night'
+        $out = Edit-DsuDefaultsScheme -Text $sample -SchemeName 'DSU Night'
         $out | Should Not Match 'Tianrui'
     }
 
     It 'preserves comments and untouched structure verbatim' {
-        $out = Set-DsuDefaultsScheme -Text $sample -SchemeName 'DSU Day'
+        $out = Edit-DsuDefaultsScheme -Text $sample -SchemeName 'DSU Day'
         $out | Should Match '// Windows Terminal settings'
         $out | Should Match '"profiles"\s*:\s*\{'
         $out | Should Match '"list"\s*:\s*\[\]'
@@ -158,12 +160,12 @@ Describe 'Set-DsuDefaultsScheme' {
 
     It 'preserves CRLF line endings when the input uses them' {
         $crlf = ($sample -replace "`n", "`r`n")
-        $out = Set-DsuDefaultsScheme -Text $crlf -SchemeName 'DSU Day'
+        $out = Edit-DsuDefaultsScheme -Text $crlf -SchemeName 'DSU Day'
         $out.Contains("`r`n") | Should Be $true
     }
 
     It 'keeps the leading indentation of the colorScheme line' {
-        $out = Set-DsuDefaultsScheme -Text $sample -SchemeName 'DSU Day'
+        $out = Edit-DsuDefaultsScheme -Text $sample -SchemeName 'DSU Day'
         ($out -split "`n")[3] | Should Match '^        "colorScheme": "DSU Day"'
     }
 
@@ -181,7 +183,7 @@ Describe 'Set-DsuDefaultsScheme' {
     }
 }
 "@
-        $out = Set-DsuDefaultsScheme -Text $withProfileLevel -SchemeName 'DSU Night'
+        $out = Edit-DsuDefaultsScheme -Text $withProfileLevel -SchemeName 'DSU Night'
         $out | Should Match '"colorScheme"\s*:\s*"DSU Night"'
         $out | Should Match 'keep me'
         $out | Should Not Match 'Tianrui'
@@ -189,7 +191,7 @@ Describe 'Set-DsuDefaultsScheme' {
 
     It 'throws when the defaults block has no colorScheme line' {
         $none = '{ "defaults": { "font": "x" }, "profiles": { "list": [] } }'
-        { Set-DsuDefaultsScheme -Text $none -SchemeName 'DSU Day' } | Should Throw
+        { Edit-DsuDefaultsScheme -Text $none -SchemeName 'DSU Day' } | Should Throw
     }
 }
 
@@ -286,13 +288,10 @@ Describe 'Format-DsuPrompt' {
 
 # Orchestration: Set-DsuTheme writes state, flips TERM_THEME, updates WT settings
 Describe 'Set-DsuTheme orchestration' {
-    It 'writes state, flips TERM_THEME and updates a temp settings file' {
-        $tmpSettings = Join-Path $env:TEMP ('wt-settings-' + [guid]::NewGuid() + '.json')
-        $statePath = Join-Path $env:TEMP ('dsu-state-' + [guid]::NewGuid() + '.json')
-        $sample = @"
+    $settingsTemplate = @"
 {
     "defaults": {
-        "colorScheme": "DSU Day"
+        "colorScheme": "__INITIAL__"
     },
     "schemes": [
         { "name": "DSU Day" },
@@ -300,6 +299,18 @@ Describe 'Set-DsuTheme orchestration' {
     ]
 }
 "@
+    $settingsBare = @"
+{
+    "defaults": {
+        "colorScheme": "DSU Day"
+    }
+}
+"@
+
+    It 'writes state, flips TERM_THEME and updates a temp settings file' {
+        $tmpSettings = Join-Path $env:TEMP ('wt-settings-' + [guid]::NewGuid() + '.json')
+        $statePath = Join-Path $env:TEMP ('dsu-state-' + [guid]::NewGuid() + '.json')
+        $sample = $settingsTemplate -replace '__INITIAL__', 'DSU Day'
         [System.IO.File]::WriteAllText($tmpSettings, $sample, (New-Object System.Text.UTF8Encoding($false)))
         try {
             Set-DsuTheme -Name night -SettingsPath $tmpSettings -StatePath $statePath -Quiet
@@ -317,17 +328,7 @@ Describe 'Set-DsuTheme orchestration' {
     It 'flips TERM_THEME to light on day' {
         $tmpSettings = Join-Path $env:TEMP ('wt-settings-' + [guid]::NewGuid() + '.json')
         $statePath = Join-Path $env:TEMP ('dsu-state-' + [guid]::NewGuid() + '.json')
-        $sample = @"
-{
-    "defaults": {
-        "colorScheme": "DSU Night"
-    },
-    "schemes": [
-        { "name": "DSU Day" },
-        { "name": "DSU Night" }
-    ]
-}
-"@
+        $sample = $settingsTemplate -replace '__INITIAL__', 'DSU Night'
         [System.IO.File]::WriteAllText($tmpSettings, $sample, (New-Object System.Text.UTF8Encoding($false)))
         try {
             Set-DsuTheme -Name day -SettingsPath $tmpSettings -StatePath $statePath -Quiet
@@ -339,14 +340,36 @@ Describe 'Set-DsuTheme orchestration' {
         }
     }
 
-    It 'throws when the target scheme is missing from the settings file' {
+    It 'throws without writing the state file when the target scheme is missing' {
+        $tmpSettings = Join-Path $env:TEMP ('wt-settings-' + [guid]::NewGuid() + '.json')
+        $statePath = Join-Path $env:TEMP ('dsu-state-' + [guid]::NewGuid() + '.json')
+        [System.IO.File]::WriteAllText($tmpSettings, $settingsBare, (New-Object System.Text.UTF8Encoding($false)))
+        try {
+            { Set-DsuTheme -Name night -SettingsPath $tmpSettings -StatePath $statePath -Quiet } | Should Throw
+            (Test-Path -LiteralPath $statePath) | Should Be $false
+        }
+        finally {
+            Remove-Item -LiteralPath $tmpSettings, $statePath -Force -ErrorAction SilentlyContinue
+            Remove-Item Env:\TERM_THEME -ErrorAction SilentlyContinue
+        }
+    }
+
+    It 'ignores a profile that happens to share the scheme name' {
         $tmpSettings = Join-Path $env:TEMP ('wt-settings-' + [guid]::NewGuid() + '.json')
         $statePath = Join-Path $env:TEMP ('dsu-state-' + [guid]::NewGuid() + '.json')
         $sample = @"
 {
     "defaults": {
         "colorScheme": "DSU Day"
-    }
+    },
+    "profiles": {
+        "list": [
+            { "name": "DSU Night" }
+        ]
+    },
+    "schemes": [
+        { "name": "DSU Day" }
+    ]
 }
 "@
         [System.IO.File]::WriteAllText($tmpSettings, $sample, (New-Object System.Text.UTF8Encoding($false)))
@@ -356,6 +379,85 @@ Describe 'Set-DsuTheme orchestration' {
         finally {
             Remove-Item -LiteralPath $tmpSettings, $statePath -Force -ErrorAction SilentlyContinue
             Remove-Item Env:\TERM_THEME -ErrorAction SilentlyContinue
+        }
+    }
+}
+
+# Scheme presence check is scoped to the schemes array
+Describe 'Test-DsuSchemeInstalled' {
+    It 'finds a scheme inside the schemes array' {
+        $t = @"
+{
+    "schemes": [
+        { "name": "DSU Day" },
+        { "name": "DSU Night" }
+    ]
+}
+"@
+        Test-DsuSchemeInstalled -Text $t -SchemeName 'DSU Night' | Should Be $true
+    }
+
+    It 'does not match a profile with the same name' {
+        $t = @"
+{
+    "profiles": {
+        "list": [
+            { "name": "DSU Night" }
+        ]
+    },
+    "schemes": [
+        { "name": "DSU Day" }
+    ]
+}
+"@
+        Test-DsuSchemeInstalled -Text $t -SchemeName 'DSU Night' | Should Be $false
+    }
+
+    It 'returns false when there is no schemes array' {
+        $t = @"
+{
+    "defaults": {
+        "colorScheme": "DSU Day"
+    }
+}
+"@
+        Test-DsuSchemeInstalled -Text $t -SchemeName 'DSU Day' | Should Be $false
+    }
+}
+
+# The slash-named switch commands forward to Set-DsuTheme
+Describe 'Theme switch commands' {
+    It 'defines /day and /night as callable commands' {
+        { Get-Command -Name '/day' -ErrorAction Stop } | Should Not Throw
+        { Get-Command -Name '/night' -ErrorAction Stop } | Should Not Throw
+    }
+
+    It '/day and /night switch to their theme' {
+        Mock Set-DsuTheme {}
+        try {
+            /day
+            Assert-MockCalled Set-DsuTheme -Times 1 -ParameterFilter { $Name -eq 'day' }
+            /night
+            Assert-MockCalled Set-DsuTheme -Times 1 -ParameterFilter { $Name -eq 'night' }
+        }
+        finally {
+            # Pester 3 has no explicit unmock; re-dot-source restores the real function.
+            . "$PSScriptRoot\..\src\dsu-theme.ps1"
+        }
+    }
+}
+
+# Startup initialisation applies the remembered theme
+Describe 'Initialize-DsuTheme' {
+    It 'applies the remembered theme' {
+        Mock Set-DsuTheme {}
+        Mock Write-Host {}
+        try {
+            Initialize-DsuTheme
+            Assert-MockCalled Set-DsuTheme -Times 1
+        }
+        finally {
+            . "$PSScriptRoot\..\src\dsu-theme.ps1"
         }
     }
 }
