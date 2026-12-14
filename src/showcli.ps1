@@ -7,6 +7,7 @@
 
 $script:CliIndexPath = Join-Path $PSScriptRoot '..\data\cli-index.psd1'
 $script:CliTree = $null
+$script:CliMode = 'B'
 
 $script:CliReset = [string][char]27 + '[0m'
 $script:CliOrange = [string][char]27 + '[38;2;255;117;0m'
@@ -48,12 +49,30 @@ function Find-CliEntry {
     return $null
 }
 
+function Get-CliGroups {
+    param($Tree = $script:CliTree)
+    # Stable order: module groups alphabetically, the DSU theme group last.
+    return @($Tree.Keys | Sort-Object { if ($_ -eq 'DSU 主题') { 'zzz' } else { $_ } })
+}
+
+function Get-CliDocUrl {
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$Cmd,
+        [Parameter(Mandatory = $true)]
+        [string]$Group
+    )
+    if ($Group -eq 'DSU 主题') {
+        return 'https://github.com/TianruiDai/powershell-theme'
+    }
+    return 'https://learn.microsoft.com/en-us/powershell/module/' + $Group.ToLowerInvariant() + '/' + $Cmd.ToLowerInvariant()
+}
+
 function Format-CliIndex {
     param($Tree = $script:CliTree)
     $lines = @('')
     $lines += ($script:CliOrange + 'CLI 索引' + $script:CliReset)
-    # Stable order: module groups alphabetically, the DSU theme group last.
-    $groups = @($Tree.Keys | Sort-Object { if ($_ -eq 'DSU 主题') { 'zzz' } else { $_ } })
+    $groups = Get-CliGroups -Tree $Tree
     for ($i = 0; $i -lt $groups.Count; $i++) {
         $n = @($Tree[$groups[$i]]).Count
         $branch = if ($i -eq $groups.Count - 1) { '└─' } else { '├─' }
@@ -61,7 +80,73 @@ function Format-CliIndex {
     }
     $lines += ''
     $lines += ((Get-CliMuted) + '展开分类: /showcli <分类名>   点开详情: /showcli <命令名>' + $script:CliReset)
+    $lines += ((Get-CliMuted) + '切换模式: /showcli A(向导) | B(树) | C(超链接)' + $script:CliReset)
     return $lines
+}
+
+function Format-CliHyperIndex {
+    param($Tree = $script:CliTree)
+    $lines = @('')
+    $lines += ($script:CliOrange + 'CLI 索引树（Ctrl+点击命令名打开文档）' + $script:CliReset)
+    $groups = Get-CliGroups -Tree $Tree
+    for ($i = 0; $i -lt $groups.Count; $i++) {
+        $group = $groups[$i]
+        $isLast = ($i -eq $groups.Count - 1)
+        $branch = if ($isLast) { '└─' } else { '├─' }
+        $lines += (((Get-CliInk) + '  {0} {1}' + $script:CliReset) -f $branch, $group)
+        $entries = @($Tree[$group])
+        for ($j = 0; $j -lt $entries.Count; $j++) {
+            $e = $entries[$j]
+            $sub = if ($j -eq $entries.Count - 1) { '└─' } else { '├─' }
+            $prefix = if ($isLast) { '     ' } else { '  │  ' }
+            $url = Get-CliDocUrl -Cmd $e.Cmd -Group $group
+            $osc = [string][char]27 + "]8;;$url" + [string][char]27 + '\'
+            $close = [string][char]27 + ']8;;' + [string][char]27 + '\'
+            $lines += ("{0} {1}{2}{3}: [{4}]{5}" -f $prefix, $sub, $osc, $e.Cmd, $e.Desc, $close)
+        }
+    }
+    $lines += ''
+    $lines += ((Get-CliMuted) + '切换模式: /showcli A(向导) | B(树) | C(超链接)' + $script:CliReset)
+    return $lines
+}
+
+function Show-CliWizard {
+    param($Tree = $script:CliTree)
+    $groups = Get-CliGroups -Tree $Tree
+    $lines = @('')
+    $lines += ($script:CliOrange + 'CLI 索引（交互向导）' + $script:CliReset)
+    for ($i = 0; $i -lt $groups.Count; $i++) {
+        $n = @($Tree[$groups[$i]]).Count
+        $lines += ('  {0}. {1}  ({2})' -f ($i + 1), $groups[$i], $n)
+    }
+    $lines += ''
+    while ($true) {
+        try { $pick = Read-Host ((Get-CliMuted) + '输入分类编号，q 退出' + $script:CliReset) }
+        catch { $lines += 'A 模式是交互式向导，请在交互终端里体验'; return $lines }
+        if ($pick -ieq 'q') { return $lines }
+        if ($pick -notmatch '^\d+$' -or [int]$pick -lt 1 -or [int]$pick -gt $groups.Count) {
+            Write-Host '  编号无效'
+            continue
+        }
+        $group = $groups[[int]$pick - 1]
+        Write-Host ''
+        Write-Host (($script:CliOrange) + $group + $script:CliReset)
+        foreach ($entry in @($Tree[$group])) {
+            Write-Host ('  ' + $entry.Cmd + ': [' + $entry.Desc + ']')
+        }
+        Write-Host ''
+        while ($true) {
+            try { $cmdPick = Read-Host ((Get-CliMuted) + '输入命令名看详情（如 Get-Date），b 返回，q 退出' + $script:CliReset) }
+            catch { Write-Host 'A 模式需要交互终端'; return $lines }
+            if ($cmdPick -ieq 'q') { return $lines }
+            if ($cmdPick -ieq 'b') { break }
+            $hit = Find-CliEntry -Name $cmdPick -Tree $Tree
+            if ($null -eq $hit) { Write-Host '  未收录该命令'; continue }
+            Write-Host ''
+            Format-CliDetail -Entry $hit.Entry -Group $hit.Group | ForEach-Object { Write-Host $_ }
+            Write-Host ''
+        }
+    }
 }
 
 function Format-CliGroup {
@@ -107,8 +192,18 @@ function /showcli {
     if ($null -eq $script:CliTree) { $null = Import-CliIndex }
     $tree = $script:CliTree
 
+    if ($Arg) {
+        if ($Arg -ieq 'A') { $script:CliMode = 'A'; return (Show-CliWizard -Tree $tree) }
+        if ($Arg -ieq 'B') { $script:CliMode = 'B'; return (Format-CliIndex -Tree $tree) }
+        if ($Arg -ieq 'C') { $script:CliMode = 'C'; return (Format-CliHyperIndex -Tree $tree) }
+    }
+
     if (-not $Arg) {
-        return (Format-CliIndex -Tree $tree)
+        switch ($script:CliMode) {
+            'A' { return (Show-CliWizard -Tree $tree) }
+            'C' { return (Format-CliHyperIndex -Tree $tree) }
+            default { return (Format-CliIndex -Tree $tree) }
+        }
     }
 
     $hit = Find-CliEntry -Name $Arg -Tree $tree

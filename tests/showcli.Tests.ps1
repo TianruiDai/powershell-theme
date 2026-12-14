@@ -8,6 +8,9 @@ $TestTree = [ordered]@{
         @{ Cmd = 'Set-Thing'; Desc = '设置事物' }
     )
     'Core 测试' = @(
+        @{ Cmd = 'Get-Date'; Desc = '获取当前日期' }
+    )
+    'DSU 主题' = @(
         @{ Cmd = '/day'; Desc = '切换到白天主题' }
     )
 }
@@ -67,7 +70,7 @@ Describe 'Find-CliEntry' {
 
     It 'finds a slash-named command' {
         $r = Find-CliEntry -Name '/day' -Tree $TestTree
-        $r.Group | Should Be 'Core 测试'
+        $r.Group | Should Be 'DSU 主题'
     }
 
     It 'returns null for an unknown command' {
@@ -81,6 +84,7 @@ Describe 'Format-CliIndex' {
         $out | Should Match 'Utility 测试'
         $out | Should Match '\(2\)'
         $out | Should Match 'Core 测试'
+        $out | Should Match 'DSU 主题'
         $out | Should Match '\(1\)'
     }
 }
@@ -203,5 +207,36 @@ Describe 'Group ordering' {
         $out = (Format-CliIndex -Tree $t) -join "`n"
         $m = [regex]::Match($out, '(?s)├─ Microsoft\.PowerShell\.Core.*?├─ Microsoft\.PowerShell\.Management.*?├─ Microsoft\.PowerShell\.Utility')
         $m.Success | Should Be $true
+    }
+}
+
+# A/B/C mode switching (variants promoted from the prototype)
+Describe '/showcli mode switching' {
+    It 'switches to hyperlink mode with /showcli C' {
+        $script:CliTree = $TestTree
+        $out = /showcli C
+        ($out -join "`n") | Should Match ([regex]::Escape([string][char]27 + ']8;;https://learn.microsoft.com/en-us/powershell/module/'))
+    }
+
+    It 'links theme commands to the GitHub repo instead of Learn' {
+        $script:CliTree = $TestTree
+        $out = /showcli C
+        ($out -join "`n") | Should Match ([regex]::Escape('https://github.com/TianruiDai/powershell-theme'))
+    }
+
+    It 'remembers the last mode for a bare /showcli' {
+        $script:CliTree = $TestTree
+        $null = /showcli C
+        $out = /showcli
+        ($out -join "`n") | Should Match 'Ctrl\+点击'
+        $null = /showcli B
+        $out = /showcli
+        ($out -join "`n") | Should Match '展开分类'
+    }
+
+    It '/showcli A falls back gracefully in a non-interactive host' {
+        $script:CliTree = $TestTree
+        $out = /showcli A
+        ($out -join "`n") | Should Match '交互式向导'
     }
 }
