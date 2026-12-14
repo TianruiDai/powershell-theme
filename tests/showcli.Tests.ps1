@@ -34,14 +34,14 @@ Describe 'Import-CliIndex' {
 
 # Seam 1b: the shipped index data is complete and well-formed
 Describe 'Shipped cli-index.psd1' {
-    It 'contains 255 entries across 4 groups with no duplicates' {
+    It 'contains 53 entries across 5 groups with no duplicates' {
         $t = Import-CliIndex
         $all = @()
         foreach ($g in @($t.Keys)) {
             foreach ($e in @($t[$g])) { $all += $e.Cmd }
         }
-        $t.Keys.Count | Should Be 4
-        $all.Count | Should Be 255
+        $t.Keys.Count | Should Be 5
+        $all.Count | Should Be 53
         @($all | Group-Object | Where-Object Count -gt 1).Count | Should Be 0
     }
 
@@ -58,6 +58,20 @@ Describe 'Shipped cli-index.psd1' {
         $t = Import-CliIndex
         $cmds = @($t['DSU Theme'] | ForEach-Object { $_.Cmd })
         ($cmds -join ',') | Should Be '/day,/night,/showcli'
+    }
+
+    It 'no longer ships the 252 core cmdlets (old inventory dropped)' {
+        $t = Import-CliIndex
+        (Find-CliEntry -Name 'Get-Date' -Tree $t) | Should Be $null
+        (Find-CliEntry -Name 'Set-Content' -Tree $t) | Should Be $null
+    }
+
+    It 'ships the curated tool groups' {
+        $t = Import-CliIndex
+        $t.Keys -contains 'DEV TOOLS' | Should Be $true
+        $t.Keys -contains 'SYSTEM' | Should Be $true
+        $t.Keys -contains 'FILES' | Should Be $true
+        $t.Keys -contains 'LAUNCHERS' | Should Be $true
     }
 }
 
@@ -141,8 +155,8 @@ Describe '/showcli dispatch' {
     It 'loads the shipped index lazily without leaking the tree object' {
         $script:CliTree = $null
         try {
-            $out = /showcli 'Get-Date'
-            ($out -join "`n") | Should Match 'Category: Microsoft.PowerShell.Utility'
+            $out = /showcli 'git'
+            ($out -join "`n") | Should Match 'Category: DEV TOOLS'
             ($out -join "`n") | Should Not Match 'System.Collections.Hashtable'
         }
         finally {

@@ -17,12 +17,10 @@
 - `/showcli` — 交互向导：编号下钻分类 → 敲命令名看详情 → `b` 返回 / `q` 退出
 - `/showcli <命令名>` — 直接查看单条命令详情（大小写不敏感，如 `/showcli get-process`）
 
-索引数据在 [data/cli-index.psd1](data/cli-index.psd1)（255 条，含中文说明）。重新生成分三步：
+索引数据在 [data/cli-index.psd1](data/cli-index.psd1)：53 条精心挑选的"脱离鼠标"常用 CLI，分五组（`DEV TOOLS` / `SYSTEM` / `FILES` / `LAUNCHERS` / `DSU Theme`），界面英文、命令说明中文。增删命令：编辑 [tools/build-cli-index.ps1](tools/build-cli-index.ps1) 里的清单表（脚本会校验每条命令在本机真实存在），再运行：
 
 ```powershell
-.\tools\build-cli-index.ps1 -Scan   # 1. 从本机 Get-Command 导出原始清单到 %TEMP%\dsu-cli-raw
-# 2. 把导出的 *.json 翻译为同名 *.zh.json（agent 或手工）
-.\tools\build-cli-index.ps1          # 3. 合并翻译产物与主题命令，写出 data/cli-index.psd1
+.\tools\build-cli-index.ps1   # 校验清单 + 重新生成 data/cli-index.psd1
 ```
 
 - 切换即时生效：prompt 与语法高亮立刻换色；Windows Terminal 的配色方案热重载，新标签页生效。
