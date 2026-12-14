@@ -104,6 +104,20 @@ function Format-CliDetail {
     if ($null -ne (Find-CliSubtree -Command $Entry.Cmd)) {
         $lines += ('║ Type /show' + $Entry.Cmd + ' for its subcommand tree.')
     }
+    else {
+        $usageVal = if ($Entry -is [System.Collections.IDictionary]) { $Entry['Usage'] } else { $Entry.Usage }
+        if ($usageVal) {
+            $usages = @($usageVal)
+            $exampleVal = if ($Entry -is [System.Collections.IDictionary]) { $Entry['Example'] } else { $Entry.Example }
+            $examples = @($exampleVal)
+            for ($i = 0; $i -lt $usages.Count; $i++) {
+                $lines += ('║ Usage: ' + $usages[$i])
+                if ($i -lt $examples.Count -and $examples[$i]) {
+                    $lines += ('║   Example: ' + $examples[$i])
+                }
+            }
+        }
+    }
     $lines += ('╚' + ('═' * 36))
     return $lines
 }

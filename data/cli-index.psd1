@@ -3,59 +3,59 @@
         @{ Cmd = 'git'; Desc = '版本控制：管理代码仓库与提交' }
         @{ Cmd = 'winget'; Desc = '命令行安装或卸载软件包' }
         @{ Cmd = 'conda'; Desc = '管理 Python 环境与包' }
-        @{ Cmd = 'ssh'; Desc = '远程登录服务器' }
-        @{ Cmd = 'scp'; Desc = '在本地与服务器之间传文件' }
-        @{ Cmd = 'node'; Desc = '运行 JavaScript 程序' }
+        @{ Cmd = 'ssh'; Desc = '远程登录服务器'; Usage = @('ssh <user>@<host>', 'ssh -p <port> <user>@<host>'); Example = @('ssh matri@192.168.1.5', 'ssh -p 2222 matri@server') }
+        @{ Cmd = 'scp'; Desc = '在本地与服务器之间传文件'; Usage = @('scp <file> user@host:<path>', 'scp user@host:<path> <local>', 'scp -r <dir> user@host:<path>'); Example = @('scp report.pdf matri@192.168.1.5:~/docs', 'scp matri@192.168.1.5:~/data.csv .', 'scp -r project/ matri@192.168.1.5:~/backup') }
+        @{ Cmd = 'node'; Desc = '运行 JavaScript 程序'; Usage = @('node <script.js>', 'node -e "<code>"'); Example = @('node app.js', 'node -e "console.log(1+1)"') }
         @{ Cmd = 'npm'; Desc = '安装与管理 Node.js 包' }
         @{ Cmd = 'pnpm'; Desc = '高效的 Node.js 包管理器' }
-        @{ Cmd = 'python'; Desc = '运行 Python 解释器' }
+        @{ Cmd = 'python'; Desc = '运行 Python 解释器'; Usage = @('python <script.py>', 'python -m <module>'); Example = @('python train.py', 'python -m pip list') }
         @{ Cmd = 'pip'; Desc = '安装与管理 Python 包' }
-        @{ Cmd = 'tar'; Desc = '打包或解压归档文件' }
+        @{ Cmd = 'tar'; Desc = '打包或解压归档文件'; Usage = @('tar -xf <archive>', 'tar -czf <archive> <dir>', 'tar -tf <archive>'); Example = @('tar -xf backup.tar', 'tar -czf backup.tar.gz project/', 'tar -tf backup.tar') }
     )
     'SYSTEM' = @(
-        @{ Cmd = 'tasklist'; Desc = '列出正在运行的进程' }
-        @{ Cmd = 'taskkill'; Desc = '按名字或 PID 结束进程' }
-        @{ Cmd = 'shutdown'; Desc = '关机、重启或注销' }
-        @{ Cmd = 'ipconfig'; Desc = '查看网络适配器信息' }
-        @{ Cmd = 'ping'; Desc = '测试到主机的连通性' }
-        @{ Cmd = 'tracert'; Desc = '追踪到达主机的路由' }
-        @{ Cmd = 'nslookup'; Desc = '查询域名解析结果' }
+        @{ Cmd = 'tasklist'; Desc = '列出正在运行的进程'; Usage = @('tasklist', 'tasklist /fi "IMAGENAME eq <name>"'); Example = @('tasklist', 'tasklist /fi "IMAGENAME eq python.exe"') }
+        @{ Cmd = 'taskkill'; Desc = '按名字或 PID 结束进程'; Usage = @('taskkill /pid <pid> /f', 'taskkill /im <name> /f'); Example = @('taskkill /pid 4321 /f', 'taskkill /im notepad.exe /f') }
+        @{ Cmd = 'shutdown'; Desc = '关机、重启或注销'; Usage = @('shutdown /s /t <sec>', 'shutdown /r /t <sec>', 'shutdown /a'); Example = @('shutdown /s /t 60', 'shutdown /r /t 0', 'shutdown /a') }
+        @{ Cmd = 'ipconfig'; Desc = '查看网络适配器信息'; Usage = @('ipconfig', 'ipconfig /all', 'ipconfig /flushdns'); Example = @('ipconfig', 'ipconfig /all', 'ipconfig /flushdns') }
+        @{ Cmd = 'ping'; Desc = '测试到主机的连通性'; Usage = @('ping <host>', 'ping -t <host>'); Example = @('ping 192.168.1.1', 'ping -t baidu.com') }
+        @{ Cmd = 'tracert'; Desc = '追踪到达主机的路由'; Usage = @('tracert <host>'); Example = @('tracert baidu.com') }
+        @{ Cmd = 'nslookup'; Desc = '查询域名解析结果'; Usage = @('nslookup <domain>'); Example = @('nslookup example.com') }
         @{ Cmd = 'netsh'; Desc = '配置网络、防火墙等' }
-        @{ Cmd = 'powercfg'; Desc = '管理电源计划与休眠' }
-        @{ Cmd = 'systeminfo'; Desc = '查看系统硬件软件概况' }
-        @{ Cmd = 'schtasks'; Desc = '创建或查看计划任务' }
-        @{ Cmd = 'setx'; Desc = '永久设置用户环境变量' }
-        @{ Cmd = 'whoami'; Desc = '显示当前用户身份' }
-        @{ Cmd = 'clip'; Desc = '把输出复制到剪贴板' }
+        @{ Cmd = 'powercfg'; Desc = '管理电源计划与休眠'; Usage = @('powercfg /batteryreport', 'powercfg /hibernate on|off', 'powercfg /a'); Example = @('powercfg /batteryreport', 'powercfg /hibernate off', 'powercfg /a') }
+        @{ Cmd = 'systeminfo'; Desc = '查看系统硬件软件概况'; Usage = @('systeminfo'); Example = @('systeminfo') }
+        @{ Cmd = 'schtasks'; Desc = '创建或查看计划任务'; Usage = @('schtasks /query', 'schtasks /create /tn <name> /tr <cmd> /sc <schedule>'); Example = @('schtasks /query', 'schtasks /create /tn BackUp /tr "C:\backup.bat" /sc daily') }
+        @{ Cmd = 'setx'; Desc = '永久设置用户环境变量'; Usage = @('setx <var> <value>'); Example = @('setx PATH "%PATH%;C:\tools"') }
+        @{ Cmd = 'whoami'; Desc = '显示当前用户身份'; Usage = @('whoami', 'whoami /groups'); Example = @('whoami', 'whoami /groups') }
+        @{ Cmd = 'clip'; Desc = '把输出复制到剪贴板'; Usage = @('<command> | clip', 'clip < <file>'); Example = @('Get-ChildItem | clip', 'clip < notes.txt') }
     )
     'FILES' = @(
-        @{ Cmd = 'robocopy'; Desc = '强大的文件复制与同步' }
-        @{ Cmd = 'xcopy'; Desc = '复制文件与目录树' }
-        @{ Cmd = 'findstr'; Desc = '在文本中搜索字符串' }
-        @{ Cmd = 'attrib'; Desc = '查看或修改文件属性' }
-        @{ Cmd = 'cipher'; Desc = '加密或擦除磁盘数据' }
-        @{ Cmd = 'subst'; Desc = '把路径映射成盘符' }
-        @{ Cmd = 'fsutil'; Desc = '文件系统高级管理' }
-        @{ Cmd = 'tree'; Desc = '以树状图显示目录结构' }
+        @{ Cmd = 'robocopy'; Desc = '强大的文件复制与同步'; Usage = @('robocopy <src> <dst> [files]', 'robocopy <src> <dst> /MIR'); Example = @('robocopy D:\data E:\backup', 'robocopy D:\data E:\backup /MIR') }
+        @{ Cmd = 'xcopy'; Desc = '复制文件与目录树'; Usage = @('xcopy <src> <dst> /s /e'); Example = @('xcopy D:\data E:\backup /s /e') }
+        @{ Cmd = 'findstr'; Desc = '在文本中搜索字符串'; Usage = @('findstr "<pattern>" <file>', 'findstr /s /i "<pattern>" *'); Example = @('findstr "error" app.log', 'findstr /s /i "todo" *.py') }
+        @{ Cmd = 'attrib'; Desc = '查看或修改文件属性'; Usage = @('attrib <file>', 'attrib +r <file>'); Example = @('attrib notes.txt', 'attrib +r important.txt') }
+        @{ Cmd = 'cipher'; Desc = '加密或擦除磁盘数据'; Usage = @('cipher /c <file>', 'cipher /w:<dir>'); Example = @('cipher /c secret.docx', 'cipher /w:C:\') }
+        @{ Cmd = 'subst'; Desc = '把路径映射成盘符'; Usage = @('subst <drive>: <path>', 'subst <drive>: /d'); Example = @('subst X: C:\projects', 'subst X: /d') }
+        @{ Cmd = 'fsutil'; Desc = '文件系统高级管理'; Usage = @('fsutil fsinfo drives', 'fsutil behavior query disable8dot3'); Example = @('fsutil fsinfo drives', 'fsutil behavior query disable8dot3') }
+        @{ Cmd = 'tree'; Desc = '以树状图显示目录结构'; Usage = @('tree [dir] [/f]'); Example = @('tree C:\projects /f') }
     )
     'LAUNCHERS' = @(
-        @{ Cmd = 'notepad'; Desc = '打开记事本' }
-        @{ Cmd = 'calc'; Desc = '打开计算器' }
-        @{ Cmd = 'control'; Desc = '打开控制面板' }
-        @{ Cmd = 'taskmgr'; Desc = '打开任务管理器' }
-        @{ Cmd = 'regedit'; Desc = '打开注册表编辑器' }
-        @{ Cmd = 'devmgmt.msc'; Desc = '打开设备管理器' }
-        @{ Cmd = 'services.msc'; Desc = '打开服务管理' }
-        @{ Cmd = 'eventvwr'; Desc = '打开事件查看器' }
-        @{ Cmd = 'diskmgmt.msc'; Desc = '打开磁盘管理' }
-        @{ Cmd = 'compmgmt.msc'; Desc = '打开计算机管理' }
-        @{ Cmd = 'mspaint'; Desc = '打开画图' }
-        @{ Cmd = 'explorer'; Desc = '打开资源管理器' }
-        @{ Cmd = 'cleanmgr'; Desc = '打开磁盘清理' }
-        @{ Cmd = 'perfmon'; Desc = '打开性能监视器' }
-        @{ Cmd = 'resmon'; Desc = '打开资源监视器' }
-        @{ Cmd = 'dxdiag'; Desc = '打开 DirectX 诊断' }
-        @{ Cmd = 'msinfo32'; Desc = '打开系统信息' }
+        @{ Cmd = 'notepad'; Desc = '打开记事本'; Usage = @('notepad [<file>]'); Example = @('notepad notes.txt') }
+        @{ Cmd = 'calc'; Desc = '打开计算器'; Usage = @('calc') }
+        @{ Cmd = 'control'; Desc = '打开控制面板'; Usage = @('control [<cpl>]'); Example = @('control appwiz.cpl') }
+        @{ Cmd = 'taskmgr'; Desc = '打开任务管理器'; Usage = @('taskmgr') }
+        @{ Cmd = 'regedit'; Desc = '打开注册表编辑器'; Usage = @('regedit') }
+        @{ Cmd = 'devmgmt.msc'; Desc = '打开设备管理器'; Usage = @('devmgmt.msc') }
+        @{ Cmd = 'services.msc'; Desc = '打开服务管理'; Usage = @('services.msc') }
+        @{ Cmd = 'eventvwr'; Desc = '打开事件查看器'; Usage = @('eventvwr') }
+        @{ Cmd = 'diskmgmt.msc'; Desc = '打开磁盘管理'; Usage = @('diskmgmt.msc') }
+        @{ Cmd = 'compmgmt.msc'; Desc = '打开计算机管理'; Usage = @('compmgmt.msc') }
+        @{ Cmd = 'mspaint'; Desc = '打开画图'; Usage = @('mspaint [<file>]'); Example = @('mspaint logo.png') }
+        @{ Cmd = 'explorer'; Desc = '打开资源管理器'; Usage = @('explorer [<path>]'); Example = @('explorer .') }
+        @{ Cmd = 'cleanmgr'; Desc = '打开磁盘清理'; Usage = @('cleanmgr /d <drive>'); Example = @('cleanmgr /d C:') }
+        @{ Cmd = 'perfmon'; Desc = '打开性能监视器'; Usage = @('perfmon /report'); Example = @('perfmon /report') }
+        @{ Cmd = 'resmon'; Desc = '打开资源监视器'; Usage = @('resmon') }
+        @{ Cmd = 'dxdiag'; Desc = '打开 DirectX 诊断'; Usage = @('dxdiag /t <file>'); Example = @('dxdiag /t report.txt') }
+        @{ Cmd = 'msinfo32'; Desc = '打开系统信息'; Usage = @('msinfo32 /report <path>'); Example = @('msinfo32 /report C:\info.txt') }
     )
     'DSU Theme' = @(
         @{ Cmd = '/day'; Desc = '切换到白天（暖白）主题' }

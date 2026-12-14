@@ -131,6 +131,28 @@ Describe 'Shipped cli-index.psd1' {
             }
         }
     }
+
+    It 'gives every subtree-less top-level command a usage template' {
+        $t = Import-CliIndex
+        foreach ($g in @($t.Keys)) {
+            if ($g -eq 'DSU Theme') { continue }
+            foreach ($e in @($t[$g])) {
+                if ($null -ne (Find-CliSubtree -Command $e.Cmd)) { continue }
+                $e['Usage'] | Should Not BeNullOrEmpty
+            }
+        }
+    }
+
+    It 'keeps top-level usage templates free of Chinese placeholders' {
+        $t = Import-CliIndex
+        foreach ($g in @($t.Keys)) {
+            foreach ($e in @($t[$g])) {
+                foreach ($u in @($e['Usage'])) {
+                    $u | Should Not Match '[\u4e00-\u9fff]'
+                }
+            }
+        }
+    }
 }
 
 Describe 'Find-CliEntry' {
@@ -194,6 +216,28 @@ Describe 'Format-CliDetail' {
         $entry = @{ Cmd = 'calc'; Desc = '打开计算器' }
         $out = (Format-CliDetail -Entry $entry -Group 'LAUNCHERS') -join "`n"
         $out | Should Not Match 'subcommand tree'
+    }
+
+    It 'renders paired usage and example lines for subtree-less commands' {
+        $script:CliSubtrees = @{}
+        $entry = @{
+            Cmd = 'scp'; Desc = '在本地与服务器之间传文件'
+            Usage = @('scp <file> user@host:<path>', 'scp user@host:<path> <local>')
+            Example = @('scp report.pdf matri@192.168.1.5:~/docs', 'scp matri@192.168.1.5:~/data.csv .')
+        }
+        $out = (Format-CliDetail -Entry $entry -Group 'DEV TOOLS') -join "`n"
+        $out | Should Match 'Usage: scp <file> user@host:<path>'
+        $out | Should Match 'Example: scp report.pdf matri@192.168.1.5:~/docs'
+        $out | Should Match 'Usage: scp user@host:<path> <local>'
+        $out | Should Match 'Example: scp matri@192.168.1.5:~/data.csv .'
+    }
+
+    It 'suppresses the usage block for commands that have a subtree' {
+        $script:CliSubtrees = $TestSubtrees
+        $entry = @{ Cmd = 'git'; Desc = '版本控制：管理代码仓库与提交'; Usage = @('git pull'); Example = @('git pull origin main') }
+        $out = (Format-CliDetail -Entry $entry -Group 'DEV TOOLS') -join "`n"
+        $out | Should Match 'Type /showgit for its subcommand tree'
+        $out | Should Not Match 'Usage: '
     }
 }
 
