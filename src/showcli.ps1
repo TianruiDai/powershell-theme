@@ -10,8 +10,16 @@ $script:CliTree = $null
 
 $script:CliReset = [string][char]27 + '[0m'
 $script:CliOrange = [string][char]27 + '[38;2;255;117;0m'
-$script:CliMuted = [string][char]27 + '[38;2;122;120;115m'
-$script:CliInk = [string][char]27 + '[38;2;10;10;10m'
+
+function Get-CliInk {
+    if ($env:TERM_THEME -eq 'light') { return [string][char]27 + '[38;2;10;10;10m' }
+    return [string][char]27 + '[38;2;242;241;238m'
+}
+
+function Get-CliMuted {
+    if ($env:TERM_THEME -eq 'light') { return [string][char]27 + '[38;2;122;120;115m' }
+    return [string][char]27 + '[38;2;133;132;127m'
+}
 
 function Import-CliIndex {
     param(
@@ -49,10 +57,10 @@ function Format-CliIndex {
     for ($i = 0; $i -lt $groups.Count; $i++) {
         $n = @($Tree[$groups[$i]]).Count
         $branch = if ($i -eq $groups.Count - 1) { '└─' } else { '├─' }
-        $lines += (("$script:CliInk" + '  {0} {1}' + "$script:CliReset") -f $branch, $groups[$i]) + '  (' + $n + ')'
+        $lines += (((Get-CliInk) + '  {0} {1}' + $script:CliReset) -f $branch, $groups[$i]) + '  (' + $n + ')'
     }
     $lines += ''
-    $lines += ($script:CliMuted + '展开分类: /showcli <分类名>   点开详情: /showcli <命令名>' + $script:CliReset)
+    $lines += ((Get-CliMuted) + '展开分类: /showcli <分类名>   点开详情: /showcli <命令名>' + $script:CliReset)
     return $lines
 }
 
@@ -73,7 +81,7 @@ function Format-CliGroup {
         $lines += ('  ' + $branch + ' ' + $entries[$i].Cmd + ': [' + $entries[$i].Desc + ']')
     }
     $lines += ''
-    $lines += ($script:CliMuted + '点开详情: /showcli <命令名>' + $script:CliReset)
+    $lines += ((Get-CliMuted) + '点开详情: /showcli <命令名>' + $script:CliReset)
     return $lines
 }
 
@@ -119,7 +127,7 @@ function /showcli {
     }
 
     $lines = @("未收录命令或分类: $Arg")
-    $lines += ($script:CliMuted + '敲 /showcli 查看全部' + $script:CliReset)
+    $lines += ((Get-CliMuted) + '敲 /showcli 查看全部' + $script:CliReset)
     return $lines
 }
 

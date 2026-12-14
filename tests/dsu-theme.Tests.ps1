@@ -86,6 +86,30 @@ Describe 'Get-DsuScheme' {
     }
 }
 
+# OSC palette sequences pushed to the live terminal on switch
+Describe 'Get-DsuOscPalette' {
+    It 'emits 18 sequences: background, foreground and all 16 colors' {
+        (Get-DsuOscPalette -Name day).Count | Should Be 18
+    }
+
+    It 'sets the day background and foreground' {
+        $seq = (Get-DsuOscPalette -Name day) -join "`n"
+        $seq | Should Match ([regex]::Escape([string][char]27 + ']11;#e5e3df' + [string][char]27 + '\'))
+        $seq | Should Match ([regex]::Escape([string][char]27 + ']10;#0a0a0a' + [string][char]27 + '\'))
+    }
+
+    It 'sets the night background and foreground' {
+        $seq = (Get-DsuOscPalette -Name night) -join "`n"
+        $seq | Should Match ([regex]::Escape([string][char]27 + ']11;#0b0b0c' + [string][char]27 + '\'))
+        $seq | Should Match ([regex]::Escape([string][char]27 + ']10;#f2f1ee' + [string][char]27 + '\'))
+    }
+
+    It 'maps the accent orange onto color index 3 (DarkYellow)' {
+        $seq = (Get-DsuOscPalette -Name day) -join "`n"
+        $seq | Should Match ([regex]::Escape([string][char]27 + ']4;3;rgb:ff/75/00' + [string][char]27 + '\'))
+    }
+}
+
 # Seam B: path formatting
 Describe 'Format-DsuPath' {
     $testHome = 'C:\Users\Matri'

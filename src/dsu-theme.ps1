@@ -233,6 +233,31 @@ function Test-DsuSchemeInstalled {
     return $false
 }
 
+function Get-DsuOscPalette {
+    param(
+        [ValidateSet('day', 'night')]
+        [string]$Name
+    )
+    $s = Get-DsuScheme -Name $Name
+    $esc = [string][char]27
+    $seq = @(
+        ($esc + ']10;#' + $s.foreground.TrimStart('#') + $esc + '\'),
+        ($esc + ']11;#' + $s.background.TrimStart('#') + $esc + '\')
+    )
+    $map = [ordered]@{
+        black = 0; red = 1; green = 2; yellow = 3; blue = 4
+        purple = 5; cyan = 6; white = 7; brightBlack = 8; brightRed = 9
+        brightGreen = 10; brightYellow = 11; brightBlue = 12; brightPurple = 13
+        brightCyan = 14; brightWhite = 15
+    }
+    foreach ($k in $map.Keys) {
+        $h = $s[$k].TrimStart('#')
+        $rgb = 'rgb:' + $h.Substring(0, 2) + '/' + $h.Substring(2, 2) + '/' + $h.Substring(4, 2)
+        $seq += ($esc + ']4;' + $map[$k] + ';' + $rgb + $esc + '\')
+    }
+    return $seq
+}
+
 function Set-DsuTheme {
     param(
         [Parameter(Mandatory = $true)]
@@ -263,6 +288,13 @@ function Set-DsuTheme {
         Set-PSReadLineOption -Colors $script:DsuReadLineColors[$Name]
     }
     $env:TERM_THEME = if ($Name -eq 'day') { 'light' } else { 'dark' }
+
+    # Repaint the live tab: WT hot-reload only affects new tabs, so push the
+    # background, foreground and 16-color palette to the current terminal.
+    try {
+        Get-DsuOscPalette -Name $Name | ForEach-Object { [Console]::Out.Write($_) }
+    }
+    catch { }
 
     if (-not $Quiet) {
         Write-Host ((Convert-DsuHexToAnsi $scheme.accent) + 'Theme -> ' + $scheme.name + $script:DsuReset)

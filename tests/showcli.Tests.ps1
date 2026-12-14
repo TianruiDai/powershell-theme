@@ -107,6 +107,30 @@ Describe 'Format-CliDetail' {
     }
 }
 
+# Theme-aware body colors: the ink must stay readable on the current theme
+Describe 'Get-CliInk theme-aware colors' {
+    It 'uses ink when the day theme is active' {
+        $env:TERM_THEME = 'light'
+        try { Get-CliInk | Should Be ([string][char]27 + '[38;2;10;10;10m') }
+        finally { Remove-Item Env:\TERM_THEME -ErrorAction SilentlyContinue }
+    }
+
+    It 'uses the night foreground otherwise' {
+        Remove-Item Env:\TERM_THEME -ErrorAction SilentlyContinue
+        Get-CliInk | Should Be ([string][char]27 + '[38;2;242;241;238m')
+    }
+
+    It 'renders the index with a readable ink under the night theme' {
+        $env:TERM_THEME = 'dark'
+        try {
+            $script:CliTree = $TestTree
+            $out = (Format-CliIndex -Tree $TestTree) -join "`n"
+            $out | Should Match ([regex]::Escape([string][char]27 + '[38;2;242;241;238m'))
+        }
+        finally { Remove-Item Env:\TERM_THEME -ErrorAction SilentlyContinue }
+    }
+}
+
 Describe '/showcli dispatch' {
     It 'shows the index with no argument' {
         $script:CliTree = $TestTree
