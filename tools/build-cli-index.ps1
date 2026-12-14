@@ -1,12 +1,41 @@
-﻿# Build the CLI index data file from translated descriptions.
-# Reads the three *.zh.json translation outputs and the theme commands,
-# writes data/cli-index.psd1 (UTF-8 with BOM, PowerShell data format).
+﻿# Build the CLI index data file.
+# Two stages:
+#   -Scan               : export Name + raw help text from this machine's
+#                         Get-Command into <RawDir>/*.json (stage 1)
+#   (default, no -Scan) : merge translated *.zh.json files and the theme
+#                         commands into data/cli-index.psd1 (stage 2)
+# Typical flow: -Scan -> translate the *.json into *.zh.json -> build.
 param(
+    [switch]$Scan,
     [string]$RawDir = (Join-Path $env:TEMP 'dsu-cli-raw'),
     [string]$OutPath = (Join-Path $PSScriptRoot '..\data\cli-index.psd1')
 )
 
 $ErrorActionPreference = 'Stop'
+
+$modules = @(
+    'Microsoft.PowerShell.Utility'
+    'Microsoft.PowerShell.Management'
+    'Microsoft.PowerShell.Core'
+)
+
+if ($Scan) {
+    New-Item -ItemType Directory -Force -Path $RawDir | Out-Null
+    $total = 0
+    foreach ($m in $modules) {
+        $out = Get-Command -Module $m -CommandType Cmdlet | Sort-Object Name | ForEach-Object {
+            $syn = ($_ | Get-Help -ErrorAction SilentlyContinue).Synopsis
+            if ($syn) { $syn = ($syn -join ' ') } else { $syn = '' }
+            [pscustomobject]@{ Name = $_.Name; Synopsis = $syn }
+        }
+        $total += @($out).Count
+        $out | ConvertTo-Json -Depth 3 | Set-Content -LiteralPath (Join-Path $RawDir ($m + '.json')) -Encoding UTF8
+        Write-Host ("$m : " + @($out).Count)
+    }
+    Write-Host "TOTAL: $total exported to $RawDir"
+    Write-Host 'Next: translate each *.json into the matching *.zh.json, then run without -Scan.'
+    return
+}
 
 $groups = [ordered]@{
     'Microsoft.PowerShell.Utility' = 'Microsoft.PowerShell.Utility.zh.json'
@@ -26,6 +55,7 @@ foreach ($g in $groups.Keys) {
     foreach ($it in $items) {
         $desc = ([string]$it.Desc) -replace "'", "''"
         if (-not $desc) { throw "Empty Desc for $($it.Name) in $g" }
+        if ($desc.Length -gt 20) { throw "Desc too long ($($desc.Length) chars) for $($it.Name): $desc" }
         [void]$sb.AppendLine("        @{ Cmd = '$($it.Name)'; Desc = '$desc' }")
         $count++
     }

@@ -143,4 +143,41 @@ Describe '/showcli dispatch' {
             $script:CliTree = $TestTree
         }
     }
+
+    It 'rejects a substring that is not a group-name suffix' {
+        $script:CliTree = $null
+        try {
+            $out = /showcli 'crosoft'
+            ($out -join "`n") | Should Match '未收录'
+        }
+        finally {
+            $script:CliTree = $TestTree
+        }
+    }
+
+    It 'accepts a trailing group short-name' {
+        $script:CliTree = $null
+        try {
+            $out = /showcli 'Management'
+            ($out -join "`n") | Should Match 'Get-Process: \[获取本机正在运行的进程\]'
+        }
+        finally {
+            $script:CliTree = $TestTree
+        }
+    }
+}
+
+Describe 'Group ordering' {
+    It 'puts the DSU theme group last in the index' {
+        $t = Import-CliIndex
+        $out = (Format-CliIndex -Tree $t) -join "`n"
+        $out | Should Match '└─ DSU 主题'
+    }
+
+    It 'lists the module groups alphabetically before it' {
+        $t = Import-CliIndex
+        $out = (Format-CliIndex -Tree $t) -join "`n"
+        $m = [regex]::Match($out, '(?s)├─ Microsoft\.PowerShell\.Core.*?├─ Microsoft\.PowerShell\.Management.*?├─ Microsoft\.PowerShell\.Utility')
+        $m.Success | Should Be $true
+    }
 }

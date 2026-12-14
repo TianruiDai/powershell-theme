@@ -44,7 +44,8 @@ function Format-CliIndex {
     param($Tree = $script:CliTree)
     $lines = @('')
     $lines += ($script:CliOrange + 'CLI 索引' + $script:CliReset)
-    $groups = @($Tree.Keys)
+    # Stable order: module groups alphabetically, the DSU theme group last.
+    $groups = @($Tree.Keys | Sort-Object { if ($_ -eq 'DSU 主题') { 'zzz' } else { $_ } })
     for ($i = 0; $i -lt $groups.Count; $i++) {
         $n = @($Tree[$groups[$i]]).Count
         $branch = if ($i -eq $groups.Count - 1) { '└─' } else { '├─' }
@@ -107,7 +108,7 @@ function /showcli {
         return (Format-CliDetail -Entry $hit.Entry -Group $hit.Group)
     }
 
-    $groupHit = @($tree.Keys | Where-Object { $_ -ieq $Arg -or $_ -like ('*' + $Arg + '*') })
+    $groupHit = @($tree.Keys | Where-Object { $_ -ieq $Arg -or $_ -like ('*' + $Arg) })
     if ($groupHit.Count -eq 1) {
         return (Format-CliGroup -Group $groupHit[0] -Tree $tree)
     }

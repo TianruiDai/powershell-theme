@@ -18,7 +18,13 @@
 - `/showcli <分类名>` — 展开一个分类（支持短名，如 `/showcli Management`）
 - `/showcli <命令名>` — 查看单条命令详情（大小写不敏感，如 `/showcli get-process`）
 
-索引数据在 [data/cli-index.psd1](data/cli-index.psd1)（255 条，含中文说明）；修改本机命令集后可用 `tools/build-cli-index.ps1` 重新生成。
+索引数据在 [data/cli-index.psd1](data/cli-index.psd1)（255 条，含中文说明）。重新生成分三步：
+
+```powershell
+.\tools\build-cli-index.ps1 -Scan   # 1. 从本机 Get-Command 导出原始清单到 %TEMP%\dsu-cli-raw
+# 2. 把导出的 *.json 翻译为同名 *.zh.json（agent 或手工）
+.\tools\build-cli-index.ps1          # 3. 合并翻译产物与主题命令，写出 data/cli-index.psd1
+```
 
 - 切换即时生效：prompt 与语法高亮立刻换色；Windows Terminal 的配色方案热重载，新标签页生效。
 - 上次选择被记住（`~/.ps-theme.json`），下次启动沿用；首次默认白天。
@@ -37,7 +43,7 @@
 | `tests/showcli.Tests.ps1` | 索引树 Pester 3 测试（17 项） |
 | `GLOSSARY.md` | 项目术语表 |
 | `~/.ps-theme.json` | 主题状态文件 |
-| `...\Documents\WindowsPowerShell\Microsoft.PowerShell_profile.ps1` | 一行 dot-source 到上面的核心模块 |
+| `...\Documents\WindowsPowerShell\Microsoft.PowerShell_profile.ps1` | 各一行 dot-source 到主题核心与索引树模块（install.ps1 追加式接线） |
 | `...\Microsoft.WindowsTerminal_*\LocalState\settings.json` | 含 `DSU Day` / `DSU Night` 两个配色方案，defaults 指向当前主题 |
 
 安装或重装：
