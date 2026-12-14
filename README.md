@@ -20,7 +20,7 @@
 
 有子树的命令在详情页会提示 `Type /show<命令名> for its subcommand tree.`，目前共七棵、65 个叶子：`git`（24）、`conda`（10）、`netsh`（9）、`npm`（7）、`pnpm`/`pip`/`winget`（各 5）；叶子带完整用法（Usage 模板 + 示例 + 中文说明）。
 
-索引数据在 [data/cli-index.psd1](data/cli-index.psd1)：53 条精心挑选的"脱离鼠标"常用 CLI，分五组（`DEV TOOLS` / `SYSTEM` / `FILES` / `LAUNCHERS` / `DSU Theme`），界面英文、命令说明中文。增删命令：编辑 [tools/build-cli-index.ps1](tools/build-cli-index.ps1) 里的清单表（脚本会校验每条命令在本机真实存在），再运行：
+索引数据在 [data/cli-index.psd1](data/cli-index.psd1)：53 条精心挑选的"脱离鼠标"常用 CLI，分五组（`DEV TOOLS` / `SYSTEM` / `FILES` / `LAUNCHERS` / `DSU Theme`），界面英文、命令说明中文。增删命令：编辑 [tools/build-cli-index.ps1](tools/build-cli-index.ps1) 里的清单表（脚本会校验**顶层清单**每条命令在本机真实存在；子树叶子是子命令用法数据，不在校验范围），再运行：
 
 ```powershell
 .\tools\build-cli-index.ps1   # 校验清单 + 重新生成 data/cli-index.psd1

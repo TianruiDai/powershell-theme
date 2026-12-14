@@ -168,13 +168,13 @@ $subtrees = @{
     }
     'netsh' = @{
         'Firewall' = @(
-            @{ Cmd = 'advfirewall show state';  Desc = '查看防火墙状态';           Usage = 'netsh advfirewall show allprofiles state';        Example = 'netsh advfirewall show allprofiles state' }
-            @{ Cmd = 'advfirewall set off';     Desc = '关闭所有配置文件防火墙';   Usage = 'netsh advfirewall set allprofiles state off';     Example = 'netsh advfirewall set allprofiles state off' }
+            @{ Cmd = 'advfirewall show allprofiles state';  Desc = '查看防火墙状态';         Usage = 'netsh advfirewall show allprofiles state';       Example = 'netsh advfirewall show allprofiles state' }
+            @{ Cmd = 'advfirewall set allprofiles state off'; Desc = '关闭所有配置文件防火墙'; Usage = 'netsh advfirewall set allprofiles state off';    Example = 'netsh advfirewall set allprofiles state off' }
         )
         'IP config' = @(
             @{ Cmd = 'interface ip show config';  Desc = '查看 IP 配置';    Usage = 'netsh interface ip show config';                Example = 'netsh interface ip show config' }
-            @{ Cmd = 'interface ip set static';   Desc = '设置静态 IP';     Usage = 'netsh interface ip set address name="<if>" static <ip> <mask> <gw>'; Example = 'netsh interface ip set address name="Ethernet" static 192.168.1.10 255.255.255.0 192.168.1.1' }
-            @{ Cmd = 'interface ip set dhcp';     Desc = '改回自动获取 IP'; Usage = 'netsh interface ip set address name="<if>" dhcp'; Example = 'netsh interface ip set address name="Ethernet" dhcp' }
+            @{ Cmd = 'interface ip set address static'; Desc = '设置静态 IP'; Usage = 'netsh interface ip set address name="<if>" static <ip> <mask> <gw>'; Example = 'netsh interface ip set address name="Ethernet" static 192.168.1.10 255.255.255.0 192.168.1.1' }
+            @{ Cmd = 'interface ip set address dhcp';   Desc = '改回自动获取 IP'; Usage = 'netsh interface ip set address name="<if>" dhcp'; Example = 'netsh interface ip set address name="Ethernet" dhcp' }
         )
         'Reset' = @(
             @{ Cmd = 'winsock reset';  Desc = '重置 Winsock 目录';  Usage = 'netsh winsock reset';       Example = 'netsh winsock reset' }
