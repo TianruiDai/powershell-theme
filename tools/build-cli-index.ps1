@@ -106,6 +106,85 @@ $subtrees = @{
             @{ Cmd = 'config'; Desc = '查看或设置 Git 配置';     Usage = 'git config [--global] <key>';  Example = 'git config --global user.name' }
         )
     }
+    'conda' = @{
+        'Environment' = @(
+            @{ Cmd = 'create';     Desc = '创建新的虚拟环境';        Usage = 'conda create -n <name> [python=3.11]'; Example = 'conda create -n myenv python=3.11' }
+            @{ Cmd = 'activate';   Desc = '激活指定环境';            Usage = 'conda activate <env>';                Example = 'conda activate myenv' }
+            @{ Cmd = 'deactivate'; Desc = '退出当前环境';            Usage = 'conda deactivate';                    Example = 'conda deactivate' }
+            @{ Cmd = 'remove';     Desc = '删除环境';                Usage = 'conda remove -n <name> --all';        Example = 'conda remove -n myenv --all' }
+        )
+        'Packages' = @(
+            @{ Cmd = 'install'; Desc = '安装包到当前环境';   Usage = 'conda install <pkg>';      Example = 'conda install numpy' }
+            @{ Cmd = 'list';    Desc = '列出已安装的包';     Usage = 'conda list';                Example = 'conda list' }
+            @{ Cmd = 'update';  Desc = '更新指定包或环境';   Usage = 'conda update <pkg>';        Example = 'conda update conda' }
+            @{ Cmd = 'search';  Desc = '搜索可用包';         Usage = 'conda search <pkg>';        Example = 'conda search pytorch' }
+        )
+        'Info' = @(
+            @{ Cmd = 'env list'; Desc = '列出所有环境';        Usage = 'conda env list';            Example = 'conda env list' }
+            @{ Cmd = 'info';     Desc = '查看 conda 配置信息'; Usage = 'conda info';                Example = 'conda info' }
+        )
+    }
+    'npm' = @{
+        'Project setup' = @(
+            @{ Cmd = 'init'; Desc = '初始化 package.json';   Usage = 'npm init [-y]';          Example = 'npm init -y' }
+        )
+        'Packages' = @(
+            @{ Cmd = 'install';   Desc = '安装依赖包';        Usage = 'npm install [<pkg>]';    Example = 'npm install express' }
+            @{ Cmd = 'uninstall'; Desc = '卸载依赖包';        Usage = 'npm uninstall <pkg>';    Example = 'npm uninstall express' }
+            @{ Cmd = 'update';    Desc = '更新依赖包';        Usage = 'npm update [<pkg>]';     Example = 'npm update' }
+            @{ Cmd = 'list';      Desc = '列出已安装的包';    Usage = 'npm list [--depth 0]';   Example = 'npm list --depth 0' }
+            @{ Cmd = 'audit';     Desc = '检查依赖安全漏洞';  Usage = 'npm audit [fix]';        Example = 'npm audit fix' }
+        )
+        'Scripts' = @(
+            @{ Cmd = 'run'; Desc = '运行 package.json 脚本';  Usage = 'npm run <script>';       Example = 'npm run dev' }
+        )
+    }
+    'pnpm' = @{
+        'Packages & scripts' = @(
+            @{ Cmd = 'install'; Desc = '安装项目依赖';        Usage = 'pnpm install';            Example = 'pnpm install' }
+            @{ Cmd = 'add';     Desc = '添加依赖包';          Usage = 'pnpm add <pkg>';          Example = 'pnpm add express' }
+            @{ Cmd = 'remove';  Desc = '移除依赖包';          Usage = 'pnpm remove <pkg>';       Example = 'pnpm remove express' }
+            @{ Cmd = 'update';  Desc = '更新依赖包';          Usage = 'pnpm update [<pkg>]';     Example = 'pnpm update' }
+            @{ Cmd = 'run';     Desc = '运行 package.json 脚本'; Usage = 'pnpm run <script>';    Example = 'pnpm run dev' }
+        )
+    }
+    'pip' = @{
+        'Packages' = @(
+            @{ Cmd = 'install';   Desc = '安装 Python 包';     Usage = 'pip install <pkg>';              Example = 'pip install requests' }
+            @{ Cmd = 'list';      Desc = '列出已安装的包';     Usage = 'pip list';                        Example = 'pip list' }
+            @{ Cmd = 'uninstall'; Desc = '卸载 Python 包';     Usage = 'pip uninstall <pkg>';             Example = 'pip uninstall requests' }
+            @{ Cmd = 'show';      Desc = '查看包详细信息';     Usage = 'pip show <pkg>';                  Example = 'pip show requests' }
+            @{ Cmd = 'freeze';    Desc = '导出依赖清单';       Usage = 'pip freeze [> requirements.txt]';  Example = 'pip freeze > requirements.txt' }
+        )
+    }
+    'winget' = @{
+        'Packages' = @(
+            @{ Cmd = 'search';    Desc = '搜索软件包';         Usage = 'winget search <query>';    Example = 'winget search vscode' }
+            @{ Cmd = 'install';   Desc = '安装软件';           Usage = 'winget install <pkg>';     Example = 'winget install Microsoft.VisualStudioCode' }
+            @{ Cmd = 'uninstall'; Desc = '卸载软件';           Usage = 'winget uninstall <pkg>';   Example = 'winget uninstall Microsoft.VisualStudioCode' }
+            @{ Cmd = 'upgrade';   Desc = '升级已装软件';       Usage = 'winget upgrade [--all]';    Example = 'winget upgrade --all' }
+            @{ Cmd = 'list';      Desc = '列出已装软件';       Usage = 'winget list';               Example = 'winget list' }
+        )
+    }
+    'netsh' = @{
+        'Firewall' = @(
+            @{ Cmd = 'advfirewall show state';  Desc = '查看防火墙状态';           Usage = 'netsh advfirewall show allprofiles state';        Example = 'netsh advfirewall show allprofiles state' }
+            @{ Cmd = 'advfirewall set off';     Desc = '关闭所有配置文件防火墙';   Usage = 'netsh advfirewall set allprofiles state off';     Example = 'netsh advfirewall set allprofiles state off' }
+        )
+        'IP config' = @(
+            @{ Cmd = 'interface ip show config';  Desc = '查看 IP 配置';    Usage = 'netsh interface ip show config';                Example = 'netsh interface ip show config' }
+            @{ Cmd = 'interface ip set static';   Desc = '设置静态 IP';     Usage = 'netsh interface ip set address name="<if>" static <ip> <mask> <gw>'; Example = 'netsh interface ip set address name="Ethernet" static 192.168.1.10 255.255.255.0 192.168.1.1' }
+            @{ Cmd = 'interface ip set dhcp';     Desc = '改回自动获取 IP'; Usage = 'netsh interface ip set address name="<if>" dhcp'; Example = 'netsh interface ip set address name="Ethernet" dhcp' }
+        )
+        'Reset' = @(
+            @{ Cmd = 'winsock reset';  Desc = '重置 Winsock 目录';  Usage = 'netsh winsock reset';       Example = 'netsh winsock reset' }
+            @{ Cmd = 'int ip reset';   Desc = '重置 TCP/IP 协议栈'; Usage = 'netsh int ip reset';        Example = 'netsh int ip reset' }
+        )
+        'WLAN' = @(
+            @{ Cmd = 'wlan show profiles';   Desc = '查看已保存的 WiFi';   Usage = 'netsh wlan show profiles';          Example = 'netsh wlan show profiles' }
+            @{ Cmd = 'wlan show interfaces'; Desc = '查看无线接口状态';    Usage = 'netsh wlan show interfaces';        Example = 'netsh wlan show interfaces' }
+        )
+    }
 }
 
 # --- validate every command exists on this machine ---

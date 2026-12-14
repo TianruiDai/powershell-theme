@@ -98,6 +98,39 @@ Describe 'Shipped cli-index.psd1' {
         }
         $leafCount | Should Be 24
     }
+
+    It 'ships subtrees for all seven subcommand tools with 65 fully-described leaves' {
+        $null = Import-CliIndex
+        $expected = @('git', 'conda', 'npm', 'pnpm', 'pip', 'winget', 'netsh') | Sort-Object
+        ($script:CliSubtrees.Keys | Sort-Object) -join ',' | Should Be ($expected -join ',')
+        $leafCount = 0
+        foreach ($cmd in $expected) {
+            $tree = Find-CliSubtree -Command $cmd
+            $null -ne $tree | Should Be $true
+            foreach ($cat in @($tree.Keys)) {
+                foreach ($leaf in @($tree[$cat])) {
+                    $leafCount++
+                    $leaf.Cmd | Should Not BeNullOrEmpty
+                    $leaf.Desc | Should Not BeNullOrEmpty
+                    $leaf.Usage | Should Not BeNullOrEmpty
+                    $leaf.Example | Should Not BeNullOrEmpty
+                }
+            }
+        }
+        $leafCount | Should Be 65
+    }
+
+    It 'keeps usage templates free of Chinese placeholders' {
+        $null = Import-CliIndex
+        foreach ($cmd in @($script:CliSubtrees.Keys)) {
+            $tree = Find-CliSubtree -Command $cmd
+            foreach ($cat in @($tree.Keys)) {
+                foreach ($leaf in @($tree[$cat])) {
+                    $leaf.Usage | Should Not Match '[\u4e00-\u9fff]'
+                }
+            }
+        }
+    }
 }
 
 Describe 'Find-CliEntry' {
@@ -127,9 +160,17 @@ Describe 'Find-CliSubtree and Find-CliSubEntry' {
     }
 
     It 'finds a leaf and its category' {
+        $null = Import-CliIndex
         $r = Find-CliSubEntry -Command 'git' -Name 'pull'
         $r.Category | Should Be 'Sync pull/push'
         $r.Leaf.Usage | Should Be 'git pull [remote] [branch]'
+    }
+
+    It 'finds leaves in other subtrees too' {
+        $null = Import-CliIndex
+        $r = Find-CliSubEntry -Command 'pip' -Name 'freeze'
+        $r.Category | Should Be 'Packages'
+        $r.Leaf.Usage | Should Be 'pip freeze [> requirements.txt]'
     }
 }
 
