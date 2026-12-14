@@ -9,7 +9,16 @@
 ```powershell
 /day      # 白天主题（暖白）
 /night    # 黑夜主题（深色）
+/showcli  # 命令行索引树
 ```
+
+`/showcli` 用法：
+
+- `/showcli` — 顶层分类（4 组：核心三件套 252 个 cmdlet + DSU 主题命令）与各组条数
+- `/showcli <分类名>` — 展开一个分类（支持短名，如 `/showcli Management`）
+- `/showcli <命令名>` — 查看单条命令详情（大小写不敏感，如 `/showcli get-process`）
+
+索引数据在 [data/cli-index.psd1](data/cli-index.psd1)（255 条，含中文说明）；修改本机命令集后可用 `tools/build-cli-index.ps1` 重新生成。
 
 - 切换即时生效：prompt 与语法高亮立刻换色；Windows Terminal 的配色方案热重载，新标签页生效。
 - 上次选择被记住（`~/.ps-theme.json`），下次启动沿用；首次默认白天。
@@ -20,8 +29,12 @@
 | 文件 | 作用 |
 |---|---|
 | `src/dsu-theme.ps1` | 主题核心：色板、banner、prompt、高亮映射、切换函数 |
+| `src/showcli.ps1` | CLI 索引树：`/showcli` 分类浏览与命令详情 |
+| `data/cli-index.psd1` | 索引数据：255 条命令（252 cmdlet + 3 主题命令）及中文说明 |
+| `tools/build-cli-index.ps1` | 从本机 `Get-Command` 重新生成索引数据 |
 | `install.ps1` | 幂等安装器：写入 WT 配色方案、接线 profile（可重跑） |
-| `tests/dsu-theme.Tests.ps1` | Pester 3 测试（45 项） |
+| `tests/dsu-theme.Tests.ps1` | 主题 Pester 3 测试（45 项） |
+| `tests/showcli.Tests.ps1` | 索引树 Pester 3 测试（17 项） |
 | `GLOSSARY.md` | 项目术语表 |
 | `~/.ps-theme.json` | 主题状态文件 |
 | `...\Documents\WindowsPowerShell\Microsoft.PowerShell_profile.ps1` | 一行 dot-source 到上面的核心模块 |

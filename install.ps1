@@ -54,6 +54,7 @@ $json = $wt | ConvertTo-Json -Depth 10
 if (-not $SkipProfile) {
     $profilePath = Join-Path $env:USERPROFILE 'Documents\WindowsPowerShell\Microsoft.PowerShell_profile.ps1'
     $dotSourceLine = '. "' + (Join-Path $repoRoot 'src\dsu-theme.ps1') + '"'
+    $dotSourceShowcli = '. "' + (Join-Path $repoRoot 'src\showcli.ps1') + '"'
     if (-not (Test-Path -LiteralPath $profilePath)) {
         $existing = ''
     }
@@ -61,6 +62,7 @@ if (-not $SkipProfile) {
         $existing = [System.IO.File]::ReadAllText($profilePath)
     }
     $hasWire = ($existing -match [regex]::Escape($dotSourceLine)) -and
+        ($existing -match [regex]::Escape($dotSourceShowcli)) -and
         ($existing -match 'Set-ExecutionPolicy -Scope Process Bypass')
     if (-not $hasWire) {
         if (Test-Path -LiteralPath $profilePath) {
@@ -70,7 +72,8 @@ if (-not $SkipProfile) {
             "# Restricted hosts (e.g. DSH terminal running with AllSigned) would block the unsigned module;`r`n" +
             "# a process-scoped Bypass unblocks it for this session only.`r`n" +
             "try { Set-ExecutionPolicy -Scope Process Bypass -Force -ErrorAction Stop } catch {}`r`n" +
-            "$dotSourceLine`r`n"
+            "$dotSourceLine`r`n" +
+            "$dotSourceShowcli`r`n"
         [System.IO.File]::WriteAllText($profilePath, $newProfile, (New-Object System.Text.UTF8Encoding($true)))
         Write-Host "Profile wired: $profilePath"
     }
