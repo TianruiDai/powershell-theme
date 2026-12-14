@@ -1,0 +1,59 @@
+# PowerShell Theme — DSU Style
+
+把本机 Windows PowerShell 5.1（Windows Terminal 宿主）的终端外观改造成取自
+[dsh-startup-screen](https://github.com/6shenhonghong9/dsh-startup-screen) 的开机界面风格，
+并以 `/day`、`/night` 两条命令在白天（暖白）/黑夜（深色）主题间切换。
+
+## 用法
+
+```powershell
+/day      # 白天主题（暖白）
+/night    # 黑夜主题（深色）
+```
+
+- 切换即时生效：prompt 与语法高亮立刻换色；Windows Terminal 的配色方案热重载，新标签页生效。
+- 上次选择被记住（`~/.ps-theme.json`），下次启动沿用；首次默认白天。
+- `TERM_THEME` 环境变量同步翻转（day→`light`，night→`dark`），Cursor CLI 等读取它的工具不受影响。
+
+## 安装布局
+
+| 文件 | 作用 |
+|---|---|
+| `src/dsu-theme.ps1` | 主题核心：色板、banner、prompt、高亮映射、切换函数 |
+| `tests/dsu-theme.Tests.ps1` | Pester 3 测试（38 项） |
+| `GLOSSARY.md` | 项目术语表 |
+| `~/.ps-theme.json` | 主题状态文件 |
+| `...\Documents\WindowsPowerShell\Microsoft.PowerShell_profile.ps1` | 一行 dot-source 到上面的核心模块 |
+| `...\Microsoft.WindowsTerminal_*\LocalState\settings.json` | 含 `DSU Day` / `DSU Night` 两个配色方案，defaults 指向当前主题 |
+
+## 开发
+
+```powershell
+Set-ExecutionPolicy -Scope Process Bypass -Force   # 仅测试进程
+Invoke-Pester .\tests\dsu-theme.Tests.ps1 -PassThru
+```
+
+### 硬性约定：UTF-8 BOM
+
+PowerShell 5.1 对**无 BOM** 的 UTF-8 `.ps1` 按系统代码页（GBK）解码，非 ASCII 字符会乱码、
+甚至破坏语法（本项目的 `…` 曾吞掉相邻引号）。本仓库所有 `.ps1` 必须带 UTF-8 BOM；
+`edit` 类工具重写后会丢 BOM，提交前用下面的命令修复：
+
+```powershell
+$bom = New-Object System.Text.UTF8Encoding($true)
+foreach ($f in @('src\dsu-theme.ps1', 'tests\dsu-theme.Tests.ps1')) {
+    $t = [System.IO.File]::ReadAllText($f)
+    [System.IO.File]::WriteAllText($f, $t, $bom)
+}
+```
+
+### 其他已知约束
+
+- 语法高亮受 PSReadLine 2.0 的 16 色限制，真彩色通过两套 16 色调色板映射实现（见 `GLOSSARY.md`）。
+- banner 与 prompt 使用 ANSI 24 位真彩色，仅在 Windows Terminal 的 ConPTY 下渲染；旧 conhost 不做保证。
+- 终端没有 letter-spacing，宽字距以字符间空格近似。
+- 函数名 `/day`、`/night` 在 PowerShell 5.1 实测可定义、可调用；在表达式/管道等上下文需写成 `& /day`。
+
+## 备份
+
+安装时对 `settings.json` 与 profile 各留了一份 `.bak-YYYYMMDD-HHmmss` 备份（位于原文件同目录）。
