@@ -63,6 +63,7 @@ foreach ($f in @('src\dsu-theme.ps1', 'tests\dsu-theme.Tests.ps1')) {
 - 终端没有 letter-spacing，宽字距以字符间空格近似。
 - 函数名 `/day`、`/night` 在 PowerShell 5.1 实测可定义、可调用；在表达式/管道等上下文需写成 `& /day`。
 - `Edit-DsuDefaultsScheme` 按行解析，只支持多行格式的 settings.json（Windows Terminal 自身写入的就是多行格式）。
+- 受限宿主（如 DSH 终端以 AllSigned 级策略启动 PowerShell）会拦截未签名的主题模块；profile 第一行自动设进程级 Bypass 解围，只影响当前会话，不改系统策略。
 
 ## 备份
 
