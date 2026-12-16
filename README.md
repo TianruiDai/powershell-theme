@@ -77,6 +77,12 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1   # 写入配�
 
 **粒子背景**：Windows Terminal 的动画 GIF 背景（`stretchMode: none`、透明度 0.5，新标签生效），六档物理预设（calm/wind/vortex/gravity/rain/burst）参数写死在 [tools/make-particles.py](tools/make-particles.py)；GIF 颜色跟随主题——`/day` 之后自动换暖白色板，当前档记在 `~/.ps-particles.json`，下次启动沿用。
 
+四种效果实拍（night 色板，day 为对应暖白色板）：
+
+| `/calm` 无序运动 | `/wind` 疾风卷动 | `/vortex` 双涡流 | `/rain` 密集下落 |
+|---|---|---|---|
+| <img src="./assets/particles/particles-night-calm.gif" width="220" alt="calm：粒子在湍流中无序漂移"> | <img src="./assets/particles/particles-night-wind.gif" width="220" alt="wind：粒子被横向风场卷动"> | <img src="./assets/particles/particles-night-vortex.gif" width="220" alt="vortex：两个涡流点搅动粒子"> | <img src="./assets/particles/particles-night-rain.gif" width="220" alt="rain：粒子密集下落"> |
+
 ## 文件布局
 
 | 文件 | 作用 |
