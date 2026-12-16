@@ -79,9 +79,11 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1   # 写入配�
 
 四种效果实拍（night 色板，day 为对应暖白色板）：
 
-| `/calm` 无序运动 | `/wind` 疾风卷动 | `/vortex` 双涡流 | `/rain` 密集下落 |
-|---|---|---|---|
-| <img src="./assets/particles/particles-night-calm.gif" width="220" alt="calm：粒子在湍流中无序漂移"> | <img src="./assets/particles/particles-night-wind.gif" width="220" alt="wind：粒子被横向风场卷动"> | <img src="./assets/particles/particles-night-vortex.gif" width="220" alt="vortex：两个涡流点搅动粒子"> | <img src="./assets/particles/particles-night-rain.gif" width="220" alt="rain：粒子密集下落"> |
+<p align="center">
+  <img src="./assets/particles/particles-night-calm.gif" width="200" alt="/calm 无序运动"><img src="./assets/particles/particles-night-wind.gif" width="200" alt="/wind 疾风卷动"><img src="./assets/particles/particles-night-vortex.gif" width="200" alt="/vortex 双涡流"><img src="./assets/particles/particles-night-rain.gif" width="200" alt="/rain 密集下落">
+</p>
+
+<p align="center">`/calm` 无序运动　·　`/wind` 疾风卷动　·　`/vortex` 双涡流　·　`/rain` 密集下落</p>
 
 ## 文件布局
 

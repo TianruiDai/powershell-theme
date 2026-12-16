@@ -49,8 +49,8 @@ function Count-Ink($x0, $x1, $y0, $y1) {
     return $n
 }
 $checks = @(
-    @('title band', 84, 140), @('subtitle band', 158, 184), @('zh value band', 212, 238),
-    @('capsules band', 306, 356), @('terminal banner', 80, 150), @('footer band', 390, 400)
+    @('title band', 84, 140), @('subtitle band', 100, 136), @('zh value band', 190, 225),
+    @('capsules band', 336, 384), @('terminal banner', 80, 150), @('footer band', 390, 400)
 )
 foreach ($c in $checks) {
     $x0 = if ($c[0] -eq 'terminal banner') { 740 } else { 56 }
