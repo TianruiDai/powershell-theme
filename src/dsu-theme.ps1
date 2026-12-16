@@ -3,6 +3,7 @@
 # dot-sourcing so initialization side effects do not run.
 
 $script:DsuStatePath = Join-Path $env:USERPROFILE '.ps-theme.json'
+$script:DsuThemeHooks = @()
 
 $script:DsuSchemes = @{
     day = @{
@@ -295,6 +296,10 @@ function Set-DsuTheme {
         Get-DsuOscPalette -Name $Name | ForEach-Object { [Console]::Out.Write($_) }
     }
     catch { }
+
+    foreach ($hook in @($script:DsuThemeHooks)) {
+        & $hook $Name
+    }
 
     if (-not $Quiet) {
         Write-Host ((Convert-DsuHexToAnsi $scheme.accent) + 'Theme -> ' + $scheme.name + $script:DsuReset)

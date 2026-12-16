@@ -37,15 +37,18 @@ try {
 
     $theme = Invoke-Pester -Path .\tests\dsu-theme.Tests.ps1 -PassThru
     $cli = Invoke-Pester -Path .\tests\showcli.Tests.ps1 -PassThru
+    $particles = Invoke-Pester -Path .\tests\particles.Tests.ps1 -PassThru
 
     $themeOk = ($theme.FailedCount -eq 0)
     $cliOk = ($cli.FailedCount -eq 0)
-    Write-Host ("CHECK: theme {0}/{1}  showcli {2}/{3}  syntax-errors {4}  bom-fixed {5}" -f `
+    $particlesOk = ($particles.FailedCount -eq 0)
+    Write-Host ("CHECK: theme {0}/{1}  showcli {2}/{3}  particles {4}/{5}  syntax-errors {6}  bom-fixed {7}" -f `
         $theme.PassedCount, ($theme.PassedCount + $theme.FailedCount), `
         $cli.PassedCount, ($cli.PassedCount + $cli.FailedCount), `
+        $particles.PassedCount, ($particles.PassedCount + $particles.FailedCount), `
         $syntaxErrors, $bomFixed)
 
-    if ($themeOk -and $cliOk -and $syntaxErrors -eq 0) {
+    if ($themeOk -and $cliOk -and $particlesOk -and $syntaxErrors -eq 0) {
         Write-Host 'CHECK: GREEN'
         exit 0
     }

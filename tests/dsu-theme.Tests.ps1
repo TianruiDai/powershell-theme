@@ -405,6 +405,34 @@ Describe 'Set-DsuTheme orchestration' {
             Remove-Item Env:\TERM_THEME -ErrorAction SilentlyContinue
         }
     }
+
+    It 'runs registered theme hooks after switching' {
+        $tmpSettings = Join-Path $env:TEMP ('wt-settings-' + [guid]::NewGuid() + '.json')
+        $statePath = Join-Path $env:TEMP ('dsu-state-' + [guid]::NewGuid() + '.json')
+        $sample = @"
+{
+    "defaults": {
+        "colorScheme": "DSU Night"
+    },
+    "schemes": [
+        { "name": "DSU Day" },
+        { "name": "DSU Night" }
+    ]
+}
+"@
+        [System.IO.File]::WriteAllText($tmpSettings, $sample, (New-Object System.Text.UTF8Encoding($false)))
+        $script:Called = $null
+        $script:DsuThemeHooks = @({ param($n) $script:Called = $n })
+        try {
+            Set-DsuTheme -Name day -SettingsPath $tmpSettings -StatePath $statePath -Quiet
+            $script:Called | Should Be 'day'
+        }
+        finally {
+            $script:DsuThemeHooks = @()
+            Remove-Item -LiteralPath $tmpSettings, $statePath -Force -ErrorAction SilentlyContinue
+            Remove-Item Env:\TERM_THEME -ErrorAction SilentlyContinue
+        }
+    }
 }
 
 # Scheme presence check is scoped to the schemes array
