@@ -67,6 +67,37 @@ if ($p2.R -lt 200 -or $p2.G -lt 200 -or $p2.B -lt 200) { Write-Host "SVG-CHECK: 
 $p3 = $bmp.GetPixel(752, 58)
 if (-not ($p3.R -gt 200 -and $p3.G -gt 80 -and $p3.G -lt 160 -and $p3.B -lt 60)) { Write-Host "SVG-CHECK: orange dot missing"; $fail = $true }
 
+# Negative-space probes: ink must NOT appear where it should not.
+# 1. Gutter between the title block and the terminal card (night background,
+#    white/colored glyphs differ strongly): title/subtitle must end before x~640.
+function Count-NonBg($x0, $x1, $y0, $y1) {
+    $n = 0
+    for ($x = $x0; $x -le $x1; $x += 2) {
+        for ($y = $y0; $y -le $y1; $y += 2) {
+            $c = $bmp.GetPixel($x, $y)
+            if ([Math]::Abs($c.R - 11) -gt 8 -or [Math]::Abs($c.G - 11) -gt 8 -or [Math]::Abs($c.B - 12) -gt 8) { $n++ }
+        }
+    }
+    return $n
+}
+$gutter = Count-NonBg 640 716 80 160
+if ($gutter -gt 3) { Write-Host "SVG-CHECK: title ink leaked into the card gutter ($gutter px)"; $fail = $true }
+
+# 2. Card inner right gutter (warm-white background): card text is ink, the
+#    card stroke is white-mixed, so dark pixels are the overflow sentinel.
+function Count-Dark($x0, $x1, $y0, $y1) {
+    $n = 0
+    for ($x = $x0; $x -le $x1; $x++) {
+        for ($y = $y0; $y -le $y1; $y += 2) {
+            $c = $bmp.GetPixel($x, $y)
+            if ($c.R -lt 100 -and $c.G -lt 100 -and $c.B -lt 100) { $n++ }
+        }
+    }
+    return $n
+}
+$innerGutter = Count-Dark 1146 1158 84 380
+if ($innerGutter -gt 6) { Write-Host "SVG-CHECK: card text overflows the inner gutter ($innerGutter px)"; $fail = $true }
+
 $bmp.Dispose()
 Remove-Item -LiteralPath $png -Force -ErrorAction SilentlyContinue
 

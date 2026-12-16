@@ -1,4 +1,4 @@
-﻿# Coding Standards
+# Coding Standards
 
 Review rules for PowerShell work in this repo. Deterministic gates (UTF-8 BOM,
 `prototype/` off main) live in `tools/pre-commit.ps1`; the rules below are
@@ -52,6 +52,20 @@ mechanical chain (BOM restore, syntax check, both Pester suites).
   the data file.
 - A "single source of truth" claim must be grep-verifiable: before writing it,
   confirm the named table actually exists in the named file.
+- README images: embed with `<p align="center">` and inline `<img>` tags, never
+  inside Markdown tables (some renderers drop table images). Keep one row's
+  total width at 800px or less to survive the 900px GitHub column.
+- Verifying a file exists on GitHub: fetch `raw.githubusercontent.com/<owner>/<repo>/<branch>/<path>`,
+  not the repository page (JS-rendered README content is not in the page source).
+
+## SVG assets
+
+- Before changing any layout in `assets/readme/*.svg`, estimate every text row
+  at the **widest fallback font** in its stack and keep at least 20% clearance
+  to the next element; glyph widths must never be eyeballed.
+- `tools/svg-check.ps1` enforces the layout mechanically: ink bands, key colors,
+  and negative-space probes (title/card gutter, card inner right gutter). A
+  layout change must keep it GREEN; extend its probes when regions move.
 
 ## Workflow
 
