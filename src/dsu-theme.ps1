@@ -259,6 +259,56 @@ function Get-DsuOscPalette {
     return $seq
 }
 
+function Edit-DsuDefaultsFields {
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$Text,
+        [Parameter(Mandatory = $true)]
+        [hashtable]$Fields
+    )
+    # Line-level upsert of fields inside the defaults block (JSONC-safe).
+    # Values must already be JSON text (e.g. '0.5', '"none"', '"C:\\path"').
+    $crlf = $Text.Contains("`r`n")
+    $lines = $Text -split "`r?`n"
+    $inDefaults = $false
+    $depth = 0
+    $insertAfter = -1
+    $pending = @{}
+    foreach ($k in $Fields.Keys) { $pending[$k] = $true }
+
+    for ($i = 0; $i -lt $lines.Count; $i++) {
+        $line = $lines[$i]
+        if (-not $inDefaults) {
+            if ($line -match '^\s*"defaults"\s*:\s*\{') {
+                $inDefaults = $true
+                $depth = 1
+                $insertAfter = $i
+            }
+            continue
+        }
+        foreach ($k in @($pending.Keys)) {
+            if ($line -match ('^\s*"' + [regex]::Escape($k) + '"\s*:')) {
+                $lines[$i] = $line -replace ('^(\s*"' + [regex]::Escape($k) + '"\s*:\s*).*$'), ('${1}' + $Fields[$k] + ',')
+                $pending.Remove($k)
+            }
+        }
+        $depth += ([regex]::Matches($line, '[\{\[]')).Count - ([regex]::Matches($line, '[\}\]]')).Count
+        if ($depth -le 0) { break }
+    }
+
+    if ($pending.Count -gt 0 -and $insertAfter -ge 0) {
+        $indent = '        '
+        $newLines = @()
+        foreach ($k in $pending.Keys) {
+            $newLines += ($indent + '"' + $k + '": ' + $Fields[$k] + ',')
+        }
+        $lines = @($lines[0..$insertAfter]) + $newLines + @($lines[($insertAfter + 1)..($lines.Count - 1)])
+    }
+
+    $sep = if ($crlf) { "`r`n" } else { "`n" }
+    return ($lines -join $sep)
+}
+
 function Set-DsuTheme {
     param(
         [Parameter(Mandatory = $true)]

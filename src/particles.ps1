@@ -6,8 +6,12 @@
 # preset through the theme-switch hook.
 
 $script:ParticleStatePath = Join-Path $env:USERPROFILE '.ps-particles.json'
-$script:WtFile = Join-Path $env:LOCALAPPDATA 'Packages\Microsoft.WindowsTerminal_8wekyb3d8bbwe\LocalState\settings.json'
+if (-not $script:DsuWtSettingsPath) {
+    $script:DsuWtSettingsPath = Join-Path $env:LOCALAPPDATA 'Packages\Microsoft.WindowsTerminal_8wekyb3d8bbwe\LocalState\settings.json'
+}
+$script:WtFile = $script:DsuWtSettingsPath
 $script:ParticleCurrent = 'calm'
+$script:ParticleHookRegistered = $false
 
 $script:ParticlePresets = @('calm', 'wind', 'vortex', 'gravity', 'rain', 'burst')
 
@@ -77,17 +81,33 @@ function Set-ParticleEffect {
     $script:ParticleCurrent = $Name
 
     if (Test-Path -LiteralPath $SettingsPath) {
-        $wt = [System.IO.File]::ReadAllText($SettingsPath) | ConvertFrom-Json
-        $d = $wt.profiles.defaults
-        $already = ($d.backgroundImage -eq $gif) -and
-            ($d.backgroundImageOpacity -eq 0.5) -and
-            ($d.backgroundImageStretchMode -eq 'none')
-        if (-not $already) {
-            Add-Member -InputObject $d -NotePropertyName backgroundImage -NotePropertyValue $gif -Force
-            Add-Member -InputObject $d -NotePropertyName backgroundImageOpacity -NotePropertyValue 0.5 -Force
-            Add-Member -InputObject $d -NotePropertyName backgroundImageStretchMode -NotePropertyValue 'none' -Force
-            $json = $wt | ConvertTo-Json -Depth 10
-            [System.IO.File]::WriteAllText($SettingsPath, $json + "`n", (New-Object System.Text.UTF8Encoding($true)))
+        $text = [System.IO.File]::ReadAllText($SettingsPath)
+        $gifJson = '"' + ($gif -replace '\\', '\\') + '"'
+        $fields = @{
+            backgroundImage = $gifJson
+            backgroundImageOpacity = '0.5'
+            backgroundImageStretchMode = '"none"'
+        }
+        try {
+            $wt = $text | ConvertFrom-Json
+            $d = $wt.profiles.defaults
+            $already = ($d.backgroundImage -eq $gif) -and
+                ($d.backgroundImageOpacity -eq 0.5) -and
+                ($d.backgroundImageStretchMode -eq 'none')
+            if (-not $already) {
+                Add-Member -InputObject $d -NotePropertyName backgroundImage -NotePropertyValue $gif -Force
+                Add-Member -InputObject $d -NotePropertyName backgroundImageOpacity -NotePropertyValue 0.5 -Force
+                Add-Member -InputObject $d -NotePropertyName backgroundImageStretchMode -NotePropertyValue 'none' -Force
+                $json = $wt | ConvertTo-Json -Depth 10
+                [System.IO.File]::WriteAllText($SettingsPath, $json + "`n", (New-Object System.Text.UTF8Encoding($true)))
+            }
+        }
+        catch {
+            # JSONC or unusual structure: line-level upsert keeps comments intact
+            $updated = Edit-DsuDefaultsFields -Text $text -Fields $fields
+            if ($updated -ne $text) {
+                [System.IO.File]::WriteAllText($SettingsPath, $updated, (New-Object System.Text.UTF8Encoding($true)))
+            }
         }
     }
 
@@ -104,12 +124,15 @@ function /rain { Set-ParticleEffect 'rain' }
 function /burst { Set-ParticleEffect 'burst' }
 
 # Re-mount the current preset whenever the theme switches (day/night boards).
-$script:DsuThemeHooks = @($script:DsuThemeHooks) + @({
-    param($themeName)
-    if ($script:ParticleCurrent) {
-        Set-ParticleEffect -Name $script:ParticleCurrent -Quiet
-    }
-})
+if (-not $script:ParticleHookRegistered) {
+    $script:DsuThemeHooks = @($script:DsuThemeHooks) + @({
+        param($themeName)
+        if ($script:ParticleCurrent) {
+            Set-ParticleEffect -Name $script:ParticleCurrent -Quiet
+        }
+    })
+    $script:ParticleHookRegistered = $true
+}
 
 if (-not $PARTICLES_NOBOOT) {
     $state = Read-ParticleState

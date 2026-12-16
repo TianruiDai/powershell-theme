@@ -59,6 +59,12 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1   # 写入配�
 /day     # 白天（暖白）
 /night   # 黑夜（深色）
 /showcli # 命令行索引树
+/calm    # 粒子背景：无序运动（默认）
+/wind    # 粒子背景：疾风卷动
+/vortex  # 粒子背景：双涡流
+/gravity # 粒子背景：重力沉降
+/rain    # 粒子背景：密集下落
+/burst   # 粒子背景：三涡流风暴
 ```
 
 `install.ps1` 幂等可重跑，动手前自动备份 `settings.json` 与 profile。
@@ -69,26 +75,31 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1   # 写入配�
 
 **索引树**：`/showcli` 交互下钻——数字进组、`b` 返回、`q` 退出、敲命令名出详情、`/show<命令名>` 进入子命令子树；也支持非交互快捷路径 `/showcli <命令名>` 与 `/showcli /show<命令名>`。有子树的命令共七棵（`git`、`conda`、`npm`、`pnpm`、`pip`、`winget`、`netsh`），叶子带 `Usage` 模板与 `Example` 示例；其余命令的详情页内嵌示范用法块（1–3 个模式）。
 
+**粒子背景**：Windows Terminal 的动画 GIF 背景（`stretchMode: none`、透明度 0.5，新标签生效），六档物理预设（calm/wind/vortex/gravity/rain/burst）参数写死在 [tools/make-particles.py](tools/make-particles.py)；GIF 颜色跟随主题——`/day` 之后自动换暖白色板，当前档记在 `~/.ps-particles.json`，下次启动沿用。
+
 ## 文件布局
 
 | 文件 | 作用 |
 |---|---|
 | `src/dsu-theme.ps1` | 主题核心：色板、banner、prompt、高亮映射、切换函数 |
 | `src/showcli.ps1` | CLI 索引树：交互浏览、子树与示范用法 |
+| `src/particles.ps1` | 粒子背景：六档斜杠命令、主题联动、状态文件 |
+| `assets/particles/` | 12 枚粒子 GIF（2 主题 × 6 预设） |
+| `tools/make-particles.py` | 粒子 GIF 生成器（物理引擎 + 预设参数，单一真相） |
 | `data/cli-index.psd1` | 索引数据：五组精选命令 + 七棵子树（唯一数据源） |
 | `tools/build-cli-index.ps1` | 从清单与子树表重新生成索引数据（校验顶层命令存在） |
-| `tools/check.ps1` | 一键检查链：恢复 BOM → 语法检查 → 两套 Pester |
+| `tools/check.ps1` | 一键检查链：恢复 BOM → 语法检查 → 全部 Pester 套件 |
 | `tools/pre-commit.ps1` + `hooks/pre-commit` | 提交门：BOM 必带、`prototype/` 不进 main |
 | `CODING_STANDARDS.md` | 评审用编码标准（运算符优先级、自动变量、测试隔离等） |
 | `install.ps1` | 幂等安装器（备份、写配色、接线 profile、激活 hook） |
-| `tests/*.Tests.ps1` | 主题与索引树两套 Pester 测试 |
+| `tests/*.Tests.ps1` | 主题、索引树、粒子三套 Pester 测试（数量以 `tools/check.ps1` 全绿为准） |
 | `GLOSSARY.md` | 项目术语表 |
 
 ## 开发
 
 ```powershell
 Set-ExecutionPolicy -Scope Process Bypass -Force   # 仅测试进程
-.\tools\check.ps1   # 恢复 BOM → 语法检查 → 两套 Pester，一条命令全绿
+.\tools\check.ps1   # 恢复 BOM → 语法检查 → 全部 Pester 套件，一条命令全绿
 ```
 
 提交前由 pre-commit hook 把关；评审规则见 [CODING_STANDARDS.md](CODING_STANDARDS.md)。所有 `.ps1`/`.psd1` 必须带 UTF-8 BOM——PowerShell 5.1 会把无 BOM 文件按 GBK 解码，非 ASCII 字符乱码甚至语法崩坏，`check.ps1` 自动修复。

@@ -1,7 +1,7 @@
 ﻿# tools/check.ps1 - one-command check chain for this repo.
 # 1. Restores the UTF-8 BOM on every .ps1/.psd1 (PS 5.1 reads BOM-less files as GBK).
 # 2. Syntax-checks every .ps1 with the PowerShell parser.
-# 3. Runs both Pester suites and prints a one-line summary.
+# 3. Runs all Pester suites and prints a one-line summary.
 # Exit code: 0 = all green.
 
 $ErrorActionPreference = 'Stop'

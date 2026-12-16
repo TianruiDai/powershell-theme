@@ -1,6 +1,6 @@
-﻿# PROTOTYPE - physics-driven particle background GIF generator.
-# THROWAWAY: answers "what physical model should drive the terminal particles
-# and which knobs belong on the command line".
+# Particle background GIF generator for the DSU terminal theme.
+# Preset parameters are the single source of truth for the slash commands
+# (/calm /wind /vortex /gravity /rain /burst).
 #
 # Physics per particle (semi-implicit Euler, dt = 1/fps):
 #   force = gravity + wind + turbulence(noise) + vortex fields
@@ -10,11 +10,9 @@
 # Seamless loop: the last SEAM frames are smoothly blended back to the frame-0
 # position, so the loop closes without a visible jump.
 #
-# Usage examples:
-#   python make-particles.py                          # floating dust (default)
-#   python make-particles.py --gravity 18             # falling, like sediment
-#   python make-particles.py --wind 22 --turbulence 30  # windy drift
-#   python make-particles.py --vortex 2 --vortex-strength 1200  # swirl
+# Usage:
+#   python make-particles.py --theme night --preset vortex
+#   python make-particles.py --theme day --preset calm   # disordered drift
 
 import argparse
 import math
@@ -27,6 +25,15 @@ W, H = 1200, 750
 FPS = 12
 FRAMES = 108          # 9 seconds
 SEAM = 12             # frames blended back to the start
+
+PRESETS = {
+    "calm":    {"turbulence": 22, "drag": 0.45},
+    "wind":    {"wind": 35, "turbulence": 40, "drag": 0.7},
+    "vortex":  {"vortex": 2, "vortex_strength": 2500, "turbulence": 10, "drag": 0.8},
+    "gravity": {"gravity": 30, "turbulence": 6, "drag": 0.6},
+    "rain":    {"gravity": 130, "turbulence": 4, "drag": 0.05, "count": 150, "opacity": 0.35},
+    "burst":   {"vortex": 3, "vortex_strength": 3200, "turbulence": 14, "drag": 0.9},
+}
 
 THEMES = {
     "day": {
@@ -45,16 +52,8 @@ THEMES = {
 def parse_args():
     p = argparse.ArgumentParser(description="Physics-driven DSU particle background")
     p.add_argument("--theme", choices=["day", "night"], default="night")
-    p.add_argument("--count", type=int, default=90)
-    p.add_argument("--size", type=int, default=3, choices=[2, 3, 4, 5])
-    p.add_argument("--opacity", type=float, default=0.45)
-    p.add_argument("--gravity", type=float, default=0.0, help="downward px/s^2")
-    p.add_argument("--wind", type=float, default=0.0, help="horizontal px/s^2")
-    p.add_argument("--turbulence", type=float, default=6.0, help="noise strength px/s^2")
-    p.add_argument("--drag", type=float, default=0.9, help="velocity damping 1/s")
-    p.add_argument("--vortex", type=int, default=0, help="number of vortex points")
-    p.add_argument("--vortex-strength", type=float, default=1200.0)
-    p.add_argument("--out", default="", help="output path; default assets/particles-<theme>.gif")
+    p.add_argument("--preset", choices=sorted(PRESETS), default="calm")
+    p.add_argument("--out", default="", help="output path; default assets/particles/particles-<theme>-<preset>.gif")
     return p.parse_args()
 
 
@@ -142,6 +141,16 @@ def seam(traj, parts):
 
 
 def build(args):
+    import types
+    out_override = args.out
+    base = dict(count=90, size=3, opacity=0.45, gravity=0.0, wind=0.0,
+                turbulence=6.0, drag=0.9, vortex=0, vortex_strength=1200.0)
+    base.update(PRESETS[args.preset])
+    base["theme"] = args.theme
+    base["preset"] = args.preset
+    base["out"] = out_override
+    args = types.SimpleNamespace(**base)
+
     parts = init_particles(args)
     traj = simulate(args, parts)
     traj = seam(traj, parts)
@@ -158,11 +167,11 @@ def build(args):
             r = args.size / 2
             draw.ellipse([x - r, y - r, x + r, y + r], fill=c)
         frames.append(img)
-    out = args.out or f"assets/particles-{args.theme}.gif"
+    out = args.out or f"assets/particles/particles-{args.theme}-{args.preset}.gif"
     os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
     frames[0].save(out, save_all=True, append_images=frames[1:],
                    duration=int(1000 / FPS), loop=0, optimize=False)
-    print(f"{out}: {len(frames)} frames, physics=gravity {args.gravity} wind {args.wind} "
+    print(f"{out}: {len(frames)} frames, preset={args.preset} gravity {args.gravity} wind {args.wind} "
           f"turb {args.turbulence} drag {args.drag} vortex {args.vortex}")
 
 

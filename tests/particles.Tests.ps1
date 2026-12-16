@@ -1,5 +1,7 @@
 ﻿# PARTICLES tests - seams: state read/write, preset set, gif path, orchestration, slash commands
 $PARTICLES_NOBOOT = $true
+$DSU_NOBOOT = $true
+. "$PSScriptRoot\..\src\dsu-theme.ps1"
 . "$PSScriptRoot\..\src\particles.ps1"
 
 Describe 'Particle state file' {
@@ -104,6 +106,31 @@ Describe 'Set-ParticleEffect orchestration' {
         finally {
             Remove-Item -LiteralPath $tmpSettings, $statePath -Force -ErrorAction SilentlyContinue
             Remove-Item Env:\TERM_THEME -ErrorAction SilentlyContinue
+        }
+    }
+
+    It 'survives a JSONC settings file with comments via the line-level fallback' {
+        $tmpSettings = Join-Path $env:TEMP ('wt-p-' + [guid]::NewGuid() + '.json')
+        $statePath = Join-Path $env:TEMP ('ps-p-' + [guid]::NewGuid() + '.json')
+        $sample = @"
+// user comment
+{
+    "profiles": {
+        "defaults": {
+            "colorScheme": "DSU Night"
+        }
+    }
+}
+"@
+        [System.IO.File]::WriteAllText($tmpSettings, $sample, (New-Object System.Text.UTF8Encoding($false)))
+        try {
+            Set-ParticleEffect -Name 'rain' -SettingsPath $tmpSettings -StatePath $statePath -Quiet
+            $after = [System.IO.File]::ReadAllText($tmpSettings)
+            $after | Should Match '// user comment'
+            $after | Should Match '"backgroundImage"\s*:\s*"[^"]*particles-night-rain\.gif",'
+        }
+        finally {
+            Remove-Item -LiteralPath $tmpSettings, $statePath -Force -ErrorAction SilentlyContinue
         }
     }
 }

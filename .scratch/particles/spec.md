@@ -11,10 +11,10 @@
    are hard-coded per preset:
    - calm: turbulence 22, drag 0.45
    - wind: wind 35, turbulence 40, drag 0.7
-   - vortex: vortex 2, strength 2500, turbulence 10, drag 0.8
+   - vortex: vortex 2, vortex_strength 2500, turbulence 10, drag 0.8
    - gravity: gravity 30, turbulence 6, drag 0.6
    - rain: gravity 130, turbulence 4, drag 0.05, count 150, opacity 0.35
-   - burst: vortex 3, strength 3200, turbulence 14, drag 0.9
+   - burst: vortex 3, vortex_strength 3200, turbulence 14, drag 0.9
 4. **Themes**: each preset has day/night color boards; the active GIF follows
    the current theme (`TERM_THEME`). Switching theme re-mounts the current
    preset via a theme-switch hook in `Set-DsuTheme`.

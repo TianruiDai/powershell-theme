@@ -219,6 +219,39 @@ Describe 'Edit-DsuDefaultsScheme' {
     }
 }
 
+# Line-level field upsert inside defaults (JSONC-safe fallback path)
+Describe 'Edit-DsuDefaultsFields' {
+    It 'replaces an existing field and inserts a missing one' {
+        $t = @"
+// keep this comment
+{
+    "defaults": {
+        "backgroundImage": "C:\\old\\x.gif",
+        "backgroundImageOpacity": 0.35
+    },
+    "profiles": { "list": [] }
+}
+"@
+        $out = Edit-DsuDefaultsFields -Text $t -Fields @{ backgroundImage = '"C:\\new\\y.gif"'; backgroundImageOpacity = '0.5'; backgroundImageStretchMode = '"none"' }
+        $out | Should Match '// keep this comment'
+        $out | Should Match '"backgroundImage"\s*:\s*"C:\\\\new\\\\y\.gif",'
+        $out | Should Match '"backgroundImageOpacity"\s*:\s*0\.5,'
+        $out | Should Match '"backgroundImageStretchMode"\s*:\s*"none",'
+        $out | Should Not Match 'old'
+    }
+
+    It 'inserts all fields when the defaults block is empty' {
+        $t = @"
+{
+    "defaults": {
+    }
+}
+"@
+        $out = Edit-DsuDefaultsFields -Text $t -Fields @{ backgroundImageOpacity = '0.5' }
+        $out | Should Match '"backgroundImageOpacity"\s*:\s*0\.5,'
+    }
+}
+
 # Seam E: banner text
 Describe 'Convert-DsuHexToAnsi' {
     It 'converts the accent orange to a 24-bit foreground sequence' {
@@ -422,13 +455,14 @@ Describe 'Set-DsuTheme orchestration' {
 "@
         [System.IO.File]::WriteAllText($tmpSettings, $sample, (New-Object System.Text.UTF8Encoding($false)))
         $script:Called = $null
+        $hooksBefore = @($script:DsuThemeHooks)
         $script:DsuThemeHooks = @({ param($n) $script:Called = $n })
         try {
             Set-DsuTheme -Name day -SettingsPath $tmpSettings -StatePath $statePath -Quiet
             $script:Called | Should Be 'day'
         }
         finally {
-            $script:DsuThemeHooks = @()
+            $script:DsuThemeHooks = $hooksBefore
             Remove-Item -LiteralPath $tmpSettings, $statePath -Force -ErrorAction SilentlyContinue
             Remove-Item Env:\TERM_THEME -ErrorAction SilentlyContinue
         }

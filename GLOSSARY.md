@@ -44,6 +44,10 @@ _Avoid_: 子命令列表、用法页
 **主题状态文件（Theme state file）**:
 记录"用户上次选择的主题"的持久化文件，新会话启动时读取它决定初始**主题**。首次使用时默认为**白天主题**。
 
+**粒子背景（Particle background）**:
+Windows Terminal 的动画 GIF 背景（`backgroundImage`），六档物理预设（calm/wind/vortex/gravity/rain/burst）由 `/calm`、`/wind` 等斜杠命令切换，参数写死在 `tools/make-particles.py`；GIF 颜色跟随当前**主题**（主题切换时经钩子重挂对应色板）。当前档记于 `~/.ps-particles.json`。
+_Avoid_: 屏保、背景动画（指终端内的实时画布方案，已被否决）
+
 **DSU 风格（DSU style）**:
 取自 `dsh-startup-screen` 的视觉风格：暖白纸底与深色反相双色板、橙色强调、故障红蓝点缀、宽字距等宽英文版式。终端内以 ANSI 真彩色与字符间空格近似复现。
 _Avoid_: 原版启动画面（那是 DOM/CSS 动画插件，本项目只取风格参数与文案）
