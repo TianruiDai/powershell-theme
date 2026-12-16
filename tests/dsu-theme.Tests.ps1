@@ -1,5 +1,6 @@
 ﻿# DSU theme tests - Seam A: state file read/write
 $DSU_NOBOOT = $true
+. "$PSScriptRoot\test-helpers.ps1"
 . "$PSScriptRoot\..\src\dsu-theme.ps1"
 
 Describe 'Read-DsuState' {
@@ -345,24 +346,8 @@ Describe 'Format-DsuPrompt' {
 
 # Orchestration: Set-DsuTheme writes state, flips TERM_THEME, updates WT settings
 Describe 'Set-DsuTheme orchestration' {
-    $settingsTemplate = @"
-{
-    "defaults": {
-        "colorScheme": "__INITIAL__"
-    },
-    "schemes": [
-        { "name": "DSU Day" },
-        { "name": "DSU Night" }
-    ]
-}
-"@
-    $settingsBare = @"
-{
-    "defaults": {
-        "colorScheme": "DSU Day"
-    }
-}
-"@
+    $settingsTemplate = New-TestWtSettings -Scheme '__INITIAL__' -WithSchemes
+    $settingsBare = New-TestWtSettings -Scheme 'DSU Day'
 
     It 'writes state, flips TERM_THEME and updates a temp settings file' {
         $tmpSettings = Join-Path $env:TEMP ('wt-settings-' + [guid]::NewGuid() + '.json')
@@ -414,21 +399,7 @@ Describe 'Set-DsuTheme orchestration' {
     It 'ignores a profile that happens to share the scheme name' {
         $tmpSettings = Join-Path $env:TEMP ('wt-settings-' + [guid]::NewGuid() + '.json')
         $statePath = Join-Path $env:TEMP ('dsu-state-' + [guid]::NewGuid() + '.json')
-        $sample = @"
-{
-    "defaults": {
-        "colorScheme": "DSU Day"
-    },
-    "profiles": {
-        "list": [
-            { "name": "DSU Night" }
-        ]
-    },
-    "schemes": [
-        { "name": "DSU Day" }
-    ]
-}
-"@
+        $sample = New-TestWtSettings -Scheme 'DSU Day' -ProfileName 'DSU Night' -OnlyScheme 'DSU Day'
         [System.IO.File]::WriteAllText($tmpSettings, $sample, (New-Object System.Text.UTF8Encoding($false)))
         try {
             { Set-DsuTheme -Name night -SettingsPath $tmpSettings -StatePath $statePath -Quiet } | Should Throw
@@ -442,17 +413,7 @@ Describe 'Set-DsuTheme orchestration' {
     It 'runs registered theme hooks after switching' {
         $tmpSettings = Join-Path $env:TEMP ('wt-settings-' + [guid]::NewGuid() + '.json')
         $statePath = Join-Path $env:TEMP ('dsu-state-' + [guid]::NewGuid() + '.json')
-        $sample = @"
-{
-    "defaults": {
-        "colorScheme": "DSU Night"
-    },
-    "schemes": [
-        { "name": "DSU Day" },
-        { "name": "DSU Night" }
-    ]
-}
-"@
+        $sample = New-TestWtSettings -Scheme 'DSU Night' -WithSchemes
         [System.IO.File]::WriteAllText($tmpSettings, $sample, (New-Object System.Text.UTF8Encoding($false)))
         $script:Called = $null
         $hooksBefore = @($script:DsuThemeHooks)

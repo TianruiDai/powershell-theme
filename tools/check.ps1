@@ -48,7 +48,15 @@ try {
         $particles.PassedCount, ($particles.PassedCount + $particles.FailedCount), `
         $syntaxErrors, $bomFixed)
 
-    if ($themeOk -and $cliOk -and $particlesOk -and $syntaxErrors -eq 0) {
+    # SVG asset render check (headless Edge + pixel sampling)
+    $svgOk = $true
+    $hero = Join-Path $repoRoot 'assets\readme\hero.svg'
+    if (Test-Path -LiteralPath $hero) {
+        & (Join-Path $PSScriptRoot 'svg-check.ps1') -SvgPath $hero | ForEach-Object { Write-Host $_ }
+        if ($LASTEXITCODE -ne 0) { $svgOk = $false }
+    }
+
+    if ($themeOk -and $cliOk -and $particlesOk -and $svgOk -and $syntaxErrors -eq 0) {
         Write-Host 'CHECK: GREEN'
         exit 0
     }

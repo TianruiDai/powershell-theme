@@ -1,6 +1,7 @@
 ﻿# PARTICLES tests - seams: state read/write, preset set, gif path, orchestration, slash commands
 $PARTICLES_NOBOOT = $true
 $DSU_NOBOOT = $true
+. "$PSScriptRoot\test-helpers.ps1"
 . "$PSScriptRoot\..\src\dsu-theme.ps1"
 . "$PSScriptRoot\..\src\particles.ps1"
 
@@ -65,18 +66,7 @@ Describe 'Set-ParticleEffect orchestration' {
     It 'writes the background fields, the state file and the current preset' {
         $tmpSettings = Join-Path $env:TEMP ('wt-p-' + [guid]::NewGuid() + '.json')
         $statePath = Join-Path $env:TEMP ('ps-p-' + [guid]::NewGuid() + '.json')
-        $sample = @"
-{
-    "profiles": {
-        "defaults": {
-            "colorScheme": "DSU Night"
-        }
-    },
-    "schemes": [
-        { "name": "DSU Night" }
-    ]
-}
-"@
+        $sample = New-TestWtSettings -Scheme 'DSU Night'
         [System.IO.File]::WriteAllText($tmpSettings, $sample, (New-Object System.Text.UTF8Encoding($false)))
         try {
             Set-ParticleEffect -Name 'vortex' -SettingsPath $tmpSettings -StatePath $statePath -Quiet
@@ -95,7 +85,7 @@ Describe 'Set-ParticleEffect orchestration' {
     It 'picks the day gif when the day theme is active' {
         $tmpSettings = Join-Path $env:TEMP ('wt-p-' + [guid]::NewGuid() + '.json')
         $statePath = Join-Path $env:TEMP ('ps-p-' + [guid]::NewGuid() + '.json')
-        $sample = '{ "profiles": { "defaults": { "colorScheme": "DSU Day" } } }'
+        $sample = New-TestWtSettings -Scheme 'DSU Day'
         [System.IO.File]::WriteAllText($tmpSettings, $sample, (New-Object System.Text.UTF8Encoding($false)))
         $env:TERM_THEME = 'light'
         try {
@@ -112,16 +102,7 @@ Describe 'Set-ParticleEffect orchestration' {
     It 'survives a JSONC settings file with comments via the line-level fallback' {
         $tmpSettings = Join-Path $env:TEMP ('wt-p-' + [guid]::NewGuid() + '.json')
         $statePath = Join-Path $env:TEMP ('ps-p-' + [guid]::NewGuid() + '.json')
-        $sample = @"
-// user comment
-{
-    "profiles": {
-        "defaults": {
-            "colorScheme": "DSU Night"
-        }
-    }
-}
-"@
+        $sample = New-TestWtSettings -WithComments
         [System.IO.File]::WriteAllText($tmpSettings, $sample, (New-Object System.Text.UTF8Encoding($false)))
         try {
             Set-ParticleEffect -Name 'rain' -SettingsPath $tmpSettings -StatePath $statePath -Quiet

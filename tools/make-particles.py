@@ -54,6 +54,8 @@ def parse_args():
     p.add_argument("--theme", choices=["day", "night"], default="night")
     p.add_argument("--preset", choices=sorted(PRESETS), default="calm")
     p.add_argument("--out", default="", help="output path; default assets/particles/particles-<theme>-<preset>.gif")
+    p.add_argument("--verify", action="store_true",
+                   help="render to memory and byte-compare against the existing file without overwriting")
     return p.parse_args()
 
 
@@ -168,6 +170,23 @@ def build(args):
             draw.ellipse([x - r, y - r, x + r, y + r], fill=c)
         frames.append(img)
     out = args.out or f"assets/particles/particles-{args.theme}-{args.preset}.gif"
+    if args.verify:
+        import io
+        buf = io.BytesIO()
+        frames[0].save(buf, save_all=True, append_images=frames[1:],
+                       duration=int(1000 / FPS), loop=0, optimize=False)
+        if os.path.exists(out):
+            with open(out, "rb") as f:
+                existing = f.read()
+            if existing == buf.getvalue():
+                print(f"VERIFY: {out} reproducible (byte-identical)")
+            else:
+                print(f"VERIFY: {out} DIFFERS from the committed asset")
+                raise SystemExit(1)
+        else:
+            print(f"VERIFY: {out} does not exist; nothing to compare")
+            raise SystemExit(1)
+        return
     os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
     frames[0].save(out, save_all=True, append_images=frames[1:],
                    duration=int(1000 / FPS), loop=0, optimize=False)

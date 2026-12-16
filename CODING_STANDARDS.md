@@ -1,4 +1,4 @@
-# Coding Standards
+﻿# Coding Standards
 
 Review rules for PowerShell work in this repo. Deterministic gates (UTF-8 BOM,
 `prototype/` off main) live in `tools/pre-commit.ps1`; the rules below are
@@ -13,6 +13,12 @@ mechanical chain (BOM restore, syntax check, both Pester suites).
 - Wrap the whole pipeline in `@()`: `@($tree.Keys | Where-Object {...})`, never
   `@($tree.Keys) | Where-Object {...}` — a single result then behaves like a
   scalar string and `$arr[0]` returns the first character.
+- In `-replace` substitution strings, reference capture groups as `${1}`, never
+  `$1` — `'$1' + '0.5'` concatenates to `$10.5`, which PowerShell parses as
+  group 10 and silently eats the reference.
+- Passing many arguments to an external program: splat an array
+  (`& $exe @args`), never interpolate one string (`& $exe "$($args)"`) — the
+  program receives one literal argument.
 
 ## Automatic variables
 
@@ -27,6 +33,11 @@ mechanical chain (BOM restore, syntax check, both Pester suites).
 - Tests that depend on global module state (`$script:CliTree`,
   `$script:CliSubtrees`) load it explicitly (`$null = Import-CliIndex`), never
   rely on a previous test having loaded it.
+- Windows Terminal settings samples come from `New-TestWtSettings` in
+  `tests/test-helpers.ps1`, never hand-written JSON literals — the real nesting
+  (`profiles.defaults`) must come from one place.
+- Tests that replace global hooks must snapshot and restore them in `finally`
+  (`$before = @($script:DsuThemeHooks); ...; finally { $script:DsuThemeHooks = $before }`).
 
 ## Interactive loops and automated e2e
 
@@ -39,3 +50,12 @@ mechanical chain (BOM restore, syntax check, both Pester suites).
 - README/GLOSSARY must not hard-code numbers the environment can state itself
   (test counts, entry counts): say "run `tools/check.ps1`" instead, or point at
   the data file.
+- A "single source of truth" claim must be grep-verifiable: before writing it,
+  confirm the named table actually exists in the named file.
+
+## Workflow
+
+- Prototypes live on the `prototype/showcli` branch. To move a file from that
+  branch into main, export it with `git show prototype/showcli:<path> | Set-Content ...` —
+  never `git checkout` the branch and copy: checkout deletes main-only
+  directories (`tools/`, `src/`) from the working tree mid-copy.
