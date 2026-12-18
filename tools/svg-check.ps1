@@ -37,71 +37,59 @@ if ($bmp.Width -ne 1200 -or $bmp.Height -ne 420) {
     $fail = $true
 }
 
-# ink presence: text bands must contain non-background pixels
-function Count-Ink($x0, $x1, $y0, $y1) {
-    $n = 0
-    for ($x = $x0; $x -le $x1; $x += 3) {
-        for ($y = $y0; $y -le $y1; $y += 3) {
-            $c = $bmp.GetPixel($x, $y)
-            if (-not ($c.R -eq 11 -and $c.G -eq 11 -and $c.B -eq 12)) { $n++ }
-        }
-    }
-    return $n
-}
-$checks = @(
-    @('title band', 84, 140), @('subtitle band', 100, 136), @('zh value band', 190, 225),
-    @('capsules band', 336, 384), @('terminal banner', 80, 150), @('footer band', 390, 400)
-)
-foreach ($c in $checks) {
-    $x0 = if ($c[0] -eq 'terminal banner') { 740 } else { 56 }
-    $x1 = if ($c[0] -eq 'terminal banner') { 1100 } else { 640 }
-    $ink = Count-Ink $x0 $x1 $c[1] $c[2]
-    if ($ink -lt 20) { Write-Host "SVG-CHECK: no ink in $($c[0])"; $fail = $true }
-}
-
-# key colors: night canvas corner + terminal card + orange dot
-$p1 = $bmp.GetPixel(20, 20)
-if (-not ($p1.R -eq 11 -and $p1.G -eq 11 -and $p1.B -eq 12)) { Write-Host "SVG-CHECK: canvas not night"; $fail = $true }
-$p2 = $bmp.GetPixel(740, 80)
-if ($p2.R -lt 200 -or $p2.G -lt 200 -or $p2.B -lt 200) { Write-Host "SVG-CHECK: terminal card not warm-white"; $fail = $true }
-$p3 = $bmp.GetPixel(752, 58)
-if (-not ($p3.R -gt 200 -and $p3.G -gt 80 -and $p3.G -lt 160 -and $p3.B -lt 60)) { Write-Host "SVG-CHECK: orange dot missing"; $fail = $true }
-
-# Negative-space probes: ink must NOT appear where it should not.
-# 1. Gutter between the title block and the terminal card (night background,
-#    white/colored glyphs differ strongly): title/subtitle must end before x~640.
-function Count-NonBg($x0, $x1, $y0, $y1) {
+function Count-NotColor($x0, $x1, $y0, $y1, $bgR, $bgG, $bgB, $tol) {
     $n = 0
     for ($x = $x0; $x -le $x1; $x += 2) {
         for ($y = $y0; $y -le $y1; $y += 2) {
             $c = $bmp.GetPixel($x, $y)
-            if ([Math]::Abs($c.R - 11) -gt 8 -or [Math]::Abs($c.G - 11) -gt 8 -or [Math]::Abs($c.B - 12) -gt 8) { $n++ }
+            if ([Math]::Abs($c.R - $bgR) -gt $tol -or [Math]::Abs($c.G - $bgG) -gt $tol -or [Math]::Abs($c.B - $bgB) -gt $tol) { $n++ }
         }
     }
     return $n
 }
-$gutter = Count-NonBg 640 716 80 160
+
+# key colors: night canvas corner, warm-dark terminal card, orange dot
+$p1 = $bmp.GetPixel(20, 20)
+if (-not ($p1.R -eq 11 -and $p1.G -eq 11 -and $p1.B -eq 12)) { Write-Host "SVG-CHECK: canvas not night"; $fail = $true }
+$p2 = $bmp.GetPixel(1100, 250)
+if (-not ($p2.R -eq 38 -and $p2.G -eq 38 -and $p2.B -eq 36)) { Write-Host "SVG-CHECK: terminal card not warm dark"; $fail = $true }
+$p3 = $bmp.GetPixel(684, 54)
+if (-not ($p3.R -gt 200 -and $p3.G -gt 80 -and $p3.G -lt 160 -and $p3.B -lt 60)) { Write-Host "SVG-CHECK: orange dot missing"; $fail = $true }
+
+# whale ink: the official blue (#4D6BFE) pixel whale must be present in the card
+$blue = 0
+for ($x = 684; $x -le 844; $x += 2) {
+    for ($y = 96; $y -le 216; $y += 2) {
+        $c = $bmp.GetPixel($x, $y)
+        if ($c.B -gt 200 -and $c.R -lt 120 -and $c.G -lt 170) { $blue++ }
+    }
+}
+if ($blue -lt 100) { Write-Host "SVG-CHECK: whale blue ink missing ($blue px)"; $fail = $true }
+
+# ink presence: left title block bands and card content must contain non-background pixels
+$checks = @(
+    @('title band', 56, 600, 50, 170, 50),
+    @('subtitle band', 56, 600, 185, 240, 30),
+    @('capsules band', 56, 600, 262, 318, 30),
+    @('footer band', 56, 600, 384, 404, 10)
+)
+foreach ($c in $checks) {
+    $ink = Count-NotColor $c[1] $c[2] $c[3] $c[4] 11 11 12 10
+    if ($ink -lt $c[5]) { Write-Host "SVG-CHECK: no ink in $($c[0]) ($ink px)"; $fail = $true }
+}
+$cardText = Count-NotColor 860 1110 100 200 38 38 36 30
+if ($cardText -lt 30) { Write-Host "SVG-CHECK: no ink in card welcome text ($cardText px)"; $fail = $true }
+$cardLower = Count-NotColor 680 1110 240 382 38 38 36 30
+if ($cardLower -lt 30) { Write-Host "SVG-CHECK: no ink in card prompt/index ($cardLower px)"; $fail = $true }
+
+# Negative-space probes: ink must NOT appear where it should not.
+# 1. Gutter between the title block and the terminal card.
+$gutter = Count-NotColor 600 652 40 320 11 11 12 10
 if ($gutter -gt 3) { Write-Host "SVG-CHECK: title ink leaked into the card gutter ($gutter px)"; $fail = $true }
 
-# 2. Card inner right gutter (warm-white background): card text is ink, the
-#    card stroke is white-mixed, so dark pixels are the overflow sentinel.
-function Count-Dark($x0, $x1, $y0, $y1) {
-    $n = 0
-    for ($x = $x0; $x -le $x1; $x++) {
-        for ($y = $y0; $y -le $y1; $y += 2) {
-            $c = $bmp.GetPixel($x, $y)
-            if ($c.R -lt 100 -and $c.G -lt 100 -and $c.B -lt 100) { $n++ }
-        }
-    }
-    return $n
-}
-$innerGutter = Count-Dark 1146 1158 84 380
+# 2. Card inner right gutter (warm-dark background): content must end before x~1112.
+$innerGutter = Count-NotColor 1112 1138 84 380 38 38 36 20
 if ($innerGutter -gt 6) { Write-Host "SVG-CHECK: card text overflows the inner gutter ($innerGutter px)"; $fail = $true }
-
-# 3. Moved card content probe: the CLI INDEX block inside the terminal card
-#    (repositioned when the DEEPCODE group replaced DSU Theme) must keep ink.
-$indexInk = Count-Dark 750 1110 230 358
-if ($indexInk -lt 10) { Write-Host "SVG-CHECK: terminal CLI index band lost its ink ($indexInk px)"; $fail = $true }
 
 $bmp.Dispose()
 Remove-Item -LiteralPath $png -Force -ErrorAction SilentlyContinue
