@@ -26,7 +26,7 @@ $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 Copy-Item -LiteralPath $settingsPath -Destination "$settingsPath.bak-$stamp"
 Write-Host "Backup: $settingsPath.bak-$stamp"
 
-# --- install the two schemes and point defaults at the remembered theme ---
+# --- install the night scheme and point defaults at it ---
 $wt = [System.IO.File]::ReadAllText($settingsPath) | ConvertFrom-Json
 if ($null -eq $wt.schemes) { $wt.schemes = @() }
 $wt.schemes = @($wt.schemes | Where-Object { $_.name -notin @('DSU Day', 'DSU Night') })
@@ -37,15 +37,12 @@ $wtSchemeKeys = @(
     'brightBlack', 'brightRed', 'brightGreen', 'brightYellow',
     'brightBlue', 'brightPurple', 'brightCyan', 'brightWhite'
 )
-foreach ($themeName in @('day', 'night')) {
-    $scheme = Get-DsuScheme -Name $themeName
-    $obj = New-Object PSObject
-    foreach ($k in $wtSchemeKeys) { Add-Member -InputObject $obj -NotePropertyName $k -NotePropertyValue $scheme[$k] }
-    $wt.schemes += $obj
-}
+$scheme = Get-DsuScheme
+$obj = New-Object PSObject
+foreach ($k in $wtSchemeKeys) { Add-Member -InputObject $obj -NotePropertyName $k -NotePropertyValue $scheme[$k] }
+$wt.schemes += $obj
 
-$state = Read-DsuState
-$wt.profiles.defaults.colorScheme = (Get-DsuScheme -Name $state.theme).name
+$wt.profiles.defaults.colorScheme = $scheme.name
 
 $json = $wt | ConvertTo-Json -Depth 10
 [System.IO.File]::WriteAllText($settingsPath, $json + "`n", (New-Object System.Text.UTF8Encoding($true)))
@@ -56,6 +53,7 @@ if (-not $SkipProfile) {
     $dotSourceLine = '. "' + (Join-Path $repoRoot 'src\dsu-theme.ps1') + '"'
     $dotSourceShowcli = '. "' + (Join-Path $repoRoot 'src\showcli.ps1') + '"'
     $dotSourceParticles = '. "' + (Join-Path $repoRoot 'src\particles.ps1') + '"'
+    $dotSourceDeepcode = '. "' + (Join-Path $repoRoot 'src\deepcode.ps1') + '"'
     $bypassLine = 'try { Set-ExecutionPolicy -Scope Process Bypass -Force -ErrorAction Stop } catch {}'
     $existing = if (Test-Path -LiteralPath $profilePath) { [System.IO.File]::ReadAllText($profilePath) } else { '' }
 
@@ -64,6 +62,7 @@ if (-not $SkipProfile) {
     if ($existing -notmatch [regex]::Escape($dotSourceLine)) { $missing += 'theme' }
     if ($existing -notmatch [regex]::Escape($dotSourceShowcli)) { $missing += 'showcli' }
     if ($existing -notmatch [regex]::Escape($dotSourceParticles)) { $missing += 'particles' }
+    if ($existing -notmatch [regex]::Escape($dotSourceDeepcode)) { $missing += 'deepcode' }
 
     if ($missing.Count -eq 0) {
         Write-Host 'Profile already wired, skipping.'
@@ -82,6 +81,7 @@ if (-not $SkipProfile) {
         if ('theme' -in $missing) { $out.Add($dotSourceLine) }
         if ('showcli' -in $missing) { $out.Add($dotSourceShowcli) }
         if ('particles' -in $missing) { $out.Add($dotSourceParticles) }
+        if ('deepcode' -in $missing) { $out.Add($dotSourceDeepcode) }
         $sep = if ($existing -match "`r`n") { "`r`n" } else { "`n" }
         [System.IO.File]::WriteAllText($profilePath, (($out -join $sep) + $sep), (New-Object System.Text.UTF8Encoding($true)))
         Write-Host ("Profile wired (added: " + ($missing -join ', ') + "): $profilePath")

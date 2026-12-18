@@ -41,14 +41,14 @@ Describe 'Import-CliIndex' {
 
 # Seam 1b: the shipped index data is complete and well-formed
 Describe 'Shipped cli-index.psd1' {
-    It 'contains 53 top-level entries across 5 groups with no duplicates' {
+    It 'contains 62 top-level entries across 5 groups with no duplicates' {
         $t = Import-CliIndex
         $all = @()
         foreach ($g in @($t.Keys)) {
             foreach ($e in @($t[$g])) { $all += $e.Cmd }
         }
         $t.Keys.Count | Should Be 5
-        $all.Count | Should Be 53
+        $all.Count | Should Be 62
         @($all | Group-Object | Where-Object Count -gt 1).Count | Should Be 0
     }
 
@@ -61,10 +61,11 @@ Describe 'Shipped cli-index.psd1' {
         }
     }
 
-    It 'includes the DSU theme commands under the English group name' {
+    It 'includes deepcode commands under the DEEPCODE group and drops DSU Theme' {
         $t = Import-CliIndex
-        $cmds = @($t['DSU Theme'] | ForEach-Object { $_.Cmd })
-        ($cmds -join ',') | Should Be '/day,/night,/showcli'
+        $cmds = @($t['DEEPCODE'] | ForEach-Object { $_.Cmd })
+        ($cmds -join ',') | Should Be 'deepcode,/calm,/wind,/vortex,/gravity,/rain,/burst,/ask,/model,/showcli,/help,/exit'
+        $t.ContainsKey('DSU Theme') | Should Be $false
     }
 
     It 'no longer ships the 252 core cmdlets (old inventory dropped)' {
@@ -135,7 +136,6 @@ Describe 'Shipped cli-index.psd1' {
     It 'gives every subtree-less top-level command a usage template' {
         $t = Import-CliIndex
         foreach ($g in @($t.Keys)) {
-            if ($g -eq 'DSU Theme') { continue }
             foreach ($e in @($t[$g])) {
                 if ($null -ne (Find-CliSubtree -Command $e.Cmd)) { continue }
                 $e['Usage'] | Should Not BeNullOrEmpty
@@ -273,9 +273,16 @@ Describe 'Format-CliSubUsage' {
 Describe '/showcli dispatch' {
     It 'runs the interactive top level with no argument' {
         $script:CliTree = $TestTree
-        $out = /showcli
-        ($out -join "`n") | Should Match 'CLI INDEX'
-        ($out -join "`n") | Should Match 'Interactive mode needs a real terminal'
+        Mock Read-Host { throw 'no terminal' }
+        try {
+            $out = /showcli
+            ($out -join "`n") | Should Match 'CLI INDEX'
+            ($out -join "`n") | Should Match 'Interactive mode needs a real terminal'
+        }
+        finally {
+            . "$PSScriptRoot\..\src\showcli.ps1"
+            $script:CliTree = $TestTree
+        }
     }
 
     It 'opens the detail when the argument matches a command' {
@@ -295,10 +302,18 @@ Describe '/showcli dispatch' {
     It 'enters a subtree with /show<command>' {
         $script:CliTree = $TestTree
         $script:CliSubtrees = $TestSubtrees
-        $out = /showcli '/showgit'
-        ($out -join "`n") | Should Match 'GIT'
-        ($out -join "`n") | Should Match 'Sync pull/push'
-        ($out -join "`n") | Should Match 'Interactive mode needs a real terminal'
+        Mock Read-Host { throw 'no terminal' }
+        try {
+            $out = /showcli '/showgit'
+            ($out -join "`n") | Should Match 'GIT'
+            ($out -join "`n") | Should Match 'Sync pull/push'
+            ($out -join "`n") | Should Match 'Interactive mode needs a real terminal'
+        }
+        finally {
+            . "$PSScriptRoot\..\src\showcli.ps1"
+            $script:CliTree = $TestTree
+            $script:CliSubtrees = $TestSubtrees
+        }
     }
 
     It 'reports a missing subtree in English' {

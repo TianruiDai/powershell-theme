@@ -57,10 +57,19 @@
         @{ Cmd = 'dxdiag'; Desc = '打开 DirectX 诊断'; Usage = @('dxdiag /t <file>'); Example = @('dxdiag /t report.txt') }
         @{ Cmd = 'msinfo32'; Desc = '打开系统信息'; Usage = @('msinfo32 /report <path>'); Example = @('msinfo32 /report C:\info.txt') }
     )
-    'DSU Theme' = @(
-        @{ Cmd = '/day'; Desc = '切换到白天（暖白）主题' }
-        @{ Cmd = '/night'; Desc = '切换到黑夜（深色）主题' }
-        @{ Cmd = '/showcli'; Desc = '展示命令行索引树' }
+    'DEEPCODE' = @(
+        @{ Cmd = 'deepcode'; Desc = '进入 deepcode 界面（皮肤模式）'; Usage = @('deepcode'); Example = @('deepcode') }
+        @{ Cmd = '/calm'; Desc = '切换粒子背景为 calm（平静）预设'; Usage = @('/calm'); Example = @('/calm') }
+        @{ Cmd = '/wind'; Desc = '切换粒子背景为 wind（微风）预设'; Usage = @('/wind'); Example = @('/wind') }
+        @{ Cmd = '/vortex'; Desc = '切换粒子背景为 vortex（漩涡）预设'; Usage = @('/vortex'); Example = @('/vortex') }
+        @{ Cmd = '/gravity'; Desc = '切换粒子背景为 gravity（重力）预设'; Usage = @('/gravity'); Example = @('/gravity') }
+        @{ Cmd = '/rain'; Desc = '切换粒子背景为 rain（雨）预设'; Usage = @('/rain'); Example = @('/rain') }
+        @{ Cmd = '/burst'; Desc = '切换粒子背景为 burst（爆发）预设'; Usage = @('/burst'); Example = @('/burst') }
+        @{ Cmd = '/ask'; Desc = '向 deeplazy（DeepSeek API）提问，需先设置 DEEPSEEK_API_KEY'; Usage = @('/ask <question>', '/ask /new'); Example = @('/ask who are you?', '/ask /new') }
+        @{ Cmd = '/model'; Desc = '选择模型与推理强度（flash-1214 / v4-pro × low~max）'; Usage = @('/model', '/model <1-8>', '/model <flash|pro> <effort>'); Example = @('/model', '/model flash high', '/model pro medium') }
+        @{ Cmd = '/showcli'; Desc = '展示命令行索引树'; Usage = @('/showcli', '/showcli <command>', '/showcli /show<command>'); Example = @('/showcli', '/showcli /ask', '/showcli /showgit') }
+        @{ Cmd = '/help'; Desc = '显示 deepcode 命令帮助'; Usage = @('/help'); Example = @('/help') }
+        @{ Cmd = '/exit'; Desc = '退出 deepcode，恢复普通 PowerShell 皮肤'; Usage = @('/exit'); Example = @('/exit') }
     )
     'Subtrees' = @{
         'conda' = @{

@@ -48,17 +48,15 @@ Describe 'Particle presets and assets' {
         ($script:ParticlePresets -join ',') | Should Be 'calm,wind,vortex,gravity,rain,burst'
     }
 
-    It 'resolves every preset to an existing gif for both themes' {
-        foreach ($theme in @('day', 'night')) {
-            foreach ($preset in $script:ParticlePresets) {
-                $gif = Get-ParticleGifPath -Preset $preset -Theme $theme
-                (Test-Path -LiteralPath $gif) | Should Be $true
-            }
+    It 'resolves every preset to an existing night gif' {
+        foreach ($preset in $script:ParticlePresets) {
+            $gif = Get-ParticleGifPath -Preset $preset
+            (Test-Path -LiteralPath $gif) | Should Be $true
         }
     }
 
     It 'rejects an unknown preset' {
-        { Get-ParticleGifPath -Preset 'typhoon' -Theme 'night' } | Should Throw
+        { Get-ParticleGifPath -Preset 'typhoon' } | Should Throw
     }
 }
 
@@ -73,29 +71,12 @@ Describe 'Set-ParticleEffect orchestration' {
             $check = [System.IO.File]::ReadAllText($tmpSettings) | ConvertFrom-Json
             $check.profiles.defaults.backgroundImage | Should Match 'particles-night-vortex\.gif$'
             $check.profiles.defaults.backgroundImageOpacity | Should Be 0.5
-            $check.profiles.defaults.backgroundImageStretchMode | Should Be 'none'
+            $check.profiles.defaults.backgroundImageStretchMode | Should Be 'uniformToFill'
             (Read-ParticleState -Path $statePath).preset | Should Be 'vortex'
             $script:ParticleCurrent | Should Be 'vortex'
         }
         finally {
             Remove-Item -LiteralPath $tmpSettings, $statePath -Force -ErrorAction SilentlyContinue
-        }
-    }
-
-    It 'picks the day gif when the day theme is active' {
-        $tmpSettings = Join-Path $env:TEMP ('wt-p-' + [guid]::NewGuid() + '.json')
-        $statePath = Join-Path $env:TEMP ('ps-p-' + [guid]::NewGuid() + '.json')
-        $sample = New-TestWtSettings -Scheme 'DSU Day'
-        [System.IO.File]::WriteAllText($tmpSettings, $sample, (New-Object System.Text.UTF8Encoding($false)))
-        $env:TERM_THEME = 'light'
-        try {
-            Set-ParticleEffect -Name 'calm' -SettingsPath $tmpSettings -StatePath $statePath -Quiet
-            $check = [System.IO.File]::ReadAllText($tmpSettings) | ConvertFrom-Json
-            $check.profiles.defaults.backgroundImage | Should Match 'particles-day-calm\.gif$'
-        }
-        finally {
-            Remove-Item -LiteralPath $tmpSettings, $statePath -Force -ErrorAction SilentlyContinue
-            Remove-Item Env:\TERM_THEME -ErrorAction SilentlyContinue
         }
     }
 

@@ -38,14 +38,17 @@ try {
     $theme = Invoke-Pester -Path .\tests\dsu-theme.Tests.ps1 -PassThru
     $cli = Invoke-Pester -Path .\tests\showcli.Tests.ps1 -PassThru
     $particles = Invoke-Pester -Path .\tests\particles.Tests.ps1 -PassThru
+    $deepcode = Invoke-Pester -Path .\tests\deepcode.Tests.ps1 -PassThru
 
     $themeOk = ($theme.FailedCount -eq 0)
     $cliOk = ($cli.FailedCount -eq 0)
     $particlesOk = ($particles.FailedCount -eq 0)
-    Write-Host ("CHECK: theme {0}/{1}  showcli {2}/{3}  particles {4}/{5}  syntax-errors {6}  bom-fixed {7}" -f `
+    $deepcodeOk = ($deepcode.FailedCount -eq 0)
+    Write-Host ("CHECK: theme {0}/{1}  showcli {2}/{3}  particles {4}/{5}  deepcode {6}/{7}  syntax-errors {8}  bom-fixed {9}" -f `
         $theme.PassedCount, ($theme.PassedCount + $theme.FailedCount), `
         $cli.PassedCount, ($cli.PassedCount + $cli.FailedCount), `
         $particles.PassedCount, ($particles.PassedCount + $particles.FailedCount), `
+        $deepcode.PassedCount, ($deepcode.PassedCount + $deepcode.FailedCount), `
         $syntaxErrors, $bomFixed)
 
     # SVG asset render check (headless Edge + pixel sampling)
@@ -56,7 +59,7 @@ try {
         if ($LASTEXITCODE -ne 0) { $svgOk = $false }
     }
 
-    if ($themeOk -and $cliOk -and $particlesOk -and $svgOk -and $syntaxErrors -eq 0) {
+    if ($themeOk -and $cliOk -and $particlesOk -and $deepcodeOk -and $svgOk -and $syntaxErrors -eq 0) {
         Write-Host 'CHECK: GREEN'
         exit 0
     }

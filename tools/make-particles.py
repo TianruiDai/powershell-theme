@@ -10,9 +10,11 @@
 # Seamless loop: the last SEAM frames are smoothly blended back to the frame-0
 # position, so the loop closes without a visible jump.
 #
+# Night only: the GIFs render on the DSU Night board.
+#
 # Usage:
-#   python make-particles.py --theme night --preset vortex
-#   python make-particles.py --theme day --preset calm   # disordered drift
+#   python make-particles.py --preset vortex
+#   python make-particles.py --preset calm
 
 import argparse
 import math
@@ -35,25 +37,17 @@ PRESETS = {
     "burst":   {"vortex": 3, "vortex_strength": 3200, "turbulence": 14, "drag": 0.9},
 }
 
-THEMES = {
-    "day": {
-        "bg": (229, 227, 223),
-        "palette": [((255, 117, 0), 0.70), ((10, 10, 10), 0.12),
-                    ((255, 59, 48), 0.09), ((41, 113, 184), 0.09)],
-    },
-    "night": {
-        "bg": (11, 11, 12),
-        "palette": [((255, 117, 0), 0.70), ((242, 241, 238), 0.12),
-                    ((255, 59, 48), 0.09), ((41, 113, 184), 0.09)],
-    },
+NIGHT_THEME = {
+    "bg": (11, 11, 12),
+    "palette": [((255, 117, 0), 0.70), ((242, 241, 238), 0.12),
+                ((255, 59, 48), 0.09), ((41, 113, 184), 0.09)],
 }
 
 
 def parse_args():
     p = argparse.ArgumentParser(description="Physics-driven DSU particle background")
-    p.add_argument("--theme", choices=["day", "night"], default="night")
     p.add_argument("--preset", choices=sorted(PRESETS), default="calm")
-    p.add_argument("--out", default="", help="output path; default assets/particles/particles-<theme>-<preset>.gif")
+    p.add_argument("--out", default="", help="output path; default assets/particles/particles-night-<preset>.gif")
     p.add_argument("--verify", action="store_true",
                    help="render to memory and byte-compare against the existing file without overwriting")
     return p.parse_args()
@@ -77,7 +71,7 @@ def init_particles(args):
     random.seed(20261216 + args.count + args.size)
     parts = []
     for _ in range(args.count):
-        color = pick_color(THEMES[args.theme]["palette"])
+        color = pick_color(NIGHT_THEME["palette"])
         parts.append({
             "color": color,
             "base_alpha": random.uniform(args.opacity - 0.12, args.opacity + 0.12),
@@ -148,15 +142,15 @@ def build(args):
     base = dict(count=90, size=3, opacity=0.45, gravity=0.0, wind=0.0,
                 turbulence=6.0, drag=0.9, vortex=0, vortex_strength=1200.0)
     base.update(PRESETS[args.preset])
-    base["theme"] = args.theme
     base["preset"] = args.preset
     base["out"] = out_override
+    base["verify"] = args.verify
     args = types.SimpleNamespace(**base)
 
     parts = init_particles(args)
     traj = simulate(args, parts)
     traj = seam(traj, parts)
-    bg = THEMES[args.theme]["bg"]
+    bg = NIGHT_THEME["bg"]
     frames = []
     for t in range(FRAMES):
         img = Image.new("RGB", (W, H), bg)
@@ -169,11 +163,11 @@ def build(args):
             r = args.size / 2
             draw.ellipse([x - r, y - r, x + r, y + r], fill=c)
         frames.append(img)
-    out = args.out or f"assets/particles/particles-{args.theme}-{args.preset}.gif"
+    out = args.out or f"assets/particles/particles-night-{args.preset}.gif"
     if args.verify:
         import io
         buf = io.BytesIO()
-        frames[0].save(buf, save_all=True, append_images=frames[1:],
+        frames[0].save(buf, format="GIF", save_all=True, append_images=frames[1:],
                        duration=int(1000 / FPS), loop=0, optimize=False)
         if os.path.exists(out):
             with open(out, "rb") as f:

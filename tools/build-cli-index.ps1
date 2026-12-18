@@ -64,6 +64,22 @@ $inventory = [ordered]@{
         @{ Cmd = 'dxdiag';        Desc = '打开 DirectX 诊断'; Usage = @('dxdiag /t <file>'); Example = @('dxdiag /t report.txt') }
         @{ Cmd = 'msinfo32';      Desc = '打开系统信息'; Usage = @('msinfo32 /report <path>'); Example = @('msinfo32 /report C:\info.txt') }
     )
+    # Internal deepcode commands (defined by src\deepcode.ps1 / src\particles.ps1);
+    # not validated against Get-Command because they only exist once the profile loads.
+    'DEEPCODE' = @(
+        @{ Cmd = 'deepcode'; Desc = '进入 deepcode 界面（皮肤模式）'; Usage = @('deepcode'); Example = @('deepcode') }
+        @{ Cmd = '/calm'; Desc = '切换粒子背景为 calm（平静）预设'; Usage = @('/calm'); Example = @('/calm') }
+        @{ Cmd = '/wind'; Desc = '切换粒子背景为 wind（微风）预设'; Usage = @('/wind'); Example = @('/wind') }
+        @{ Cmd = '/vortex'; Desc = '切换粒子背景为 vortex（漩涡）预设'; Usage = @('/vortex'); Example = @('/vortex') }
+        @{ Cmd = '/gravity'; Desc = '切换粒子背景为 gravity（重力）预设'; Usage = @('/gravity'); Example = @('/gravity') }
+        @{ Cmd = '/rain'; Desc = '切换粒子背景为 rain（雨）预设'; Usage = @('/rain'); Example = @('/rain') }
+        @{ Cmd = '/burst'; Desc = '切换粒子背景为 burst（爆发）预设'; Usage = @('/burst'); Example = @('/burst') }
+        @{ Cmd = '/ask'; Desc = '向 deeplazy（DeepSeek API）提问，需先设置 DEEPSEEK_API_KEY'; Usage = @('/ask <question>', '/ask /new'); Example = @('/ask who are you?', '/ask /new') }
+        @{ Cmd = '/model'; Desc = '选择模型与推理强度（flash-1214 / v4-pro × low~max）'; Usage = @('/model', '/model <1-8>', '/model <flash|pro> <effort>'); Example = @('/model', '/model flash high', '/model pro medium') }
+        @{ Cmd = '/showcli'; Desc = '展示命令行索引树'; Usage = @('/showcli', '/showcli <command>', '/showcli /show<command>'); Example = @('/showcli', '/showcli /ask', '/showcli /showgit') }
+        @{ Cmd = '/help'; Desc = '显示 deepcode 命令帮助'; Usage = @('/help'); Example = @('/help') }
+        @{ Cmd = '/exit'; Desc = '退出 deepcode，恢复普通 PowerShell 皮肤'; Usage = @('/exit'); Example = @('/exit') }
+    )
 }
 
 # --- subcommand subtrees (curated, keyed by top-level command name) ---
@@ -190,6 +206,7 @@ $subtrees = @{
 # --- validate every command exists on this machine ---
 $missing = @()
 foreach ($group in $inventory.Keys) {
+    if ($group -eq 'DEEPCODE') { continue }
     foreach ($entry in $inventory[$group]) {
         if (-not (Get-Command $entry.Cmd -ErrorAction SilentlyContinue)) {
             $missing += ($group + ' / ' + $entry.Cmd)
@@ -225,11 +242,6 @@ foreach ($group in $inventory.Keys) {
     }
     [void]$sb.AppendLine('    )')
 }
-[void]$sb.AppendLine("    'DSU Theme' = @(")
-[void]$sb.AppendLine("        @{ Cmd = '/day'; Desc = '切换到白天（暖白）主题' }")
-[void]$sb.AppendLine("        @{ Cmd = '/night'; Desc = '切换到黑夜（深色）主题' }")
-[void]$sb.AppendLine("        @{ Cmd = '/showcli'; Desc = '展示命令行索引树' }")
-[void]$sb.AppendLine('    )')
 [void]$sb.AppendLine("    'Subtrees' = @{")
 foreach ($cmdName in $subtrees.Keys) {
     [void]$sb.AppendLine("        '$cmdName' = @{")
@@ -251,4 +263,4 @@ foreach ($cmdName in $subtrees.Keys) {
 
 New-Item -ItemType Directory -Force -Path (Split-Path $outPath) | Out-Null
 [System.IO.File]::WriteAllText($outPath, $sb.ToString(), (New-Object System.Text.UTF8Encoding($true)))
-Write-Host "Wrote $outPath with $count curated commands + 3 theme commands."
+Write-Host "Wrote $outPath with $count curated commands + deepcode commands."

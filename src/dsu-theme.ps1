@@ -1,91 +1,32 @@
-﻿# DSU PowerShell theme - core module
+﻿# DSU PowerShell theme - core module (night only)
 # Dot-source from the PowerShell profile. Tests set $DSU_NOBOOT = $true before
 # dot-sourcing so initialization side effects do not run.
 
-$script:DsuStatePath = Join-Path $env:USERPROFILE '.ps-theme.json'
+$script:DsuScheme = @{
+    name = 'DSU Night'
+    background = '#0b0b0c'; foreground = '#f2f1ee'
+    cursorColor = '#ff7500'; selectionBackground = '#6f6e6a'
+    black = '#0b0b0c'; red = '#ff3b30'; green = '#4a6147'; yellow = '#ff7500'
+    blue = '#2971b8'; purple = '#7a6bb5'; cyan = '#5f9a9b'; white = '#6f6e6a'
+    brightBlack = '#85847f'; brightRed = '#ff3b30'; brightGreen = '#6f8f68'
+    brightYellow = '#ff7500'; brightBlue = '#4a9be0'; brightPurple = '#9d8ad6'
+    brightCyan = '#7fb4b5'; brightWhite = '#ffffff'
+    accent = '#ff7500'; muted = '#85847f'
+}
+
+# PSReadLine token -> ConsoleColor name (night palette only).
+$script:DsuReadLineColors = @{
+    Command = 'DarkYellow'; Parameter = 'DarkGray'; String = 'DarkMagenta'
+    Number = 'DarkBlue'; Variable = 'Blue'; Comment = 'Gray'; Keyword = 'Blue'
+    Operator = 'DarkGray'; Member = 'DarkCyan'; Type = 'DarkCyan'
+    DefaultToken = 'White'; Error = 'DarkRed'; Emphasis = 'Yellow'
+    ContinuationPrompt = 'DarkGray'
+}
+
 $script:DsuThemeHooks = @()
 
-$script:DsuSchemes = @{
-    day = @{
-        name = 'DSU Day'
-        background = '#e5e3df'; foreground = '#0a0a0a'
-        cursorColor = '#ff7500'; selectionBackground = '#c9c6bf'
-        black = '#0a0a0a'; red = '#ff3b30'; green = '#5f7a55'; yellow = '#ff7500'
-        blue = '#2971b8'; purple = '#6b5b95'; cyan = '#4f8a8b'; white = '#c9c6bf'
-        brightBlack = '#3a3936'; brightRed = '#ff3b30'; brightGreen = '#8aa77e'
-        brightYellow = '#ff7500'; brightBlue = '#3d8cd4'; brightPurple = '#8a79c0'
-        brightCyan = '#6ba7a8'; brightWhite = '#f7f4ec'
-        accent = '#ff7500'; muted = '#7a7873'
-    }
-    night = @{
-        name = 'DSU Night'
-        background = '#0b0b0c'; foreground = '#f2f1ee'
-        cursorColor = '#ff7500'; selectionBackground = '#6f6e6a'
-        black = '#0b0b0c'; red = '#ff3b30'; green = '#4a6147'; yellow = '#ff7500'
-        blue = '#2971b8'; purple = '#7a6bb5'; cyan = '#5f9a9b'; white = '#6f6e6a'
-        brightBlack = '#85847f'; brightRed = '#ff3b30'; brightGreen = '#6f8f68'
-        brightYellow = '#ff7500'; brightBlue = '#4a9be0'; brightPurple = '#9d8ad6'
-        brightCyan = '#7fb4b5'; brightWhite = '#ffffff'
-        accent = '#ff7500'; muted = '#85847f'
-    }
-}
-
-# PSReadLine token -> ConsoleColor name. Day and Night differ only in DefaultToken
-# (Day text is ink on paper, Night text is white on dark).
-$script:DsuReadLineColors = @{
-    day = @{
-        Command = 'DarkYellow'; Parameter = 'DarkGray'; String = 'DarkMagenta'
-        Number = 'DarkBlue'; Variable = 'Blue'; Comment = 'Gray'; Keyword = 'Blue'
-        Operator = 'DarkGray'; Member = 'DarkCyan'; Type = 'DarkCyan'
-        DefaultToken = 'Black'; Error = 'DarkRed'; Emphasis = 'Yellow'
-        ContinuationPrompt = 'DarkGray'
-    }
-    night = @{
-        Command = 'DarkYellow'; Parameter = 'DarkGray'; String = 'DarkMagenta'
-        Number = 'DarkBlue'; Variable = 'Blue'; Comment = 'Gray'; Keyword = 'Blue'
-        Operator = 'DarkGray'; Member = 'DarkCyan'; Type = 'DarkCyan'
-        DefaultToken = 'White'; Error = 'DarkRed'; Emphasis = 'Yellow'
-        ContinuationPrompt = 'DarkGray'
-    }
-}
-
 function Get-DsuScheme {
-    param(
-        [Parameter(Mandatory = $true)]
-        [ValidateSet('day', 'night')]
-        [string]$Name
-    )
-    if (-not $script:DsuSchemes.ContainsKey($Name)) {
-        throw "Unknown DSU scheme '$Name'. Valid values: day, night."
-    }
-    return $script:DsuSchemes[$Name]
-}
-
-function Read-DsuState {
-    param(
-        [string]$Path = $script:DsuStatePath
-    )
-    $default = @{ theme = 'day' }
-    if (-not (Test-Path -LiteralPath $Path)) { return $default }
-    try {
-        $state = Get-Content -LiteralPath $Path -Raw -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop
-    }
-    catch {
-        return $default
-    }
-    if ($null -eq $state -or $state.theme -notin @('day', 'night')) { return $default }
-    return @{ theme = [string]$state.theme }
-}
-
-function Write-DsuState {
-    param(
-        [string]$Path = $script:DsuStatePath,
-        [Parameter(Mandatory = $true)]
-        [ValidateSet('day', 'night')]
-        [string]$Theme
-    )
-    $json = @{ theme = $Theme } | ConvertTo-Json -Compress
-    Set-Content -LiteralPath $Path -Value $json -Encoding UTF8
+    return $script:DsuScheme
 }
 
 function Format-DsuPath {
@@ -163,11 +104,9 @@ function Convert-DsuHexToAnsi {
 
 function Format-DsuBanner {
     param(
-        [ValidateSet('day', 'night')]
-        [string]$Theme = 'day',
         [datetime]$Now = (Get-Date)
     )
-    $s = Get-DsuScheme -Name $Theme
+    $s = Get-DsuScheme
     $fg = Convert-DsuHexToAnsi $s.foreground
     $orange = Convert-DsuHexToAnsi $s.accent
     $muted = Convert-DsuHexToAnsi $s.muted
@@ -187,13 +126,11 @@ function Format-DsuBanner {
 
 function Format-DsuPrompt {
     param(
-        [ValidateSet('day', 'night')]
-        [string]$Theme = 'day',
         [string]$Path = (Get-Location).Path,
         [string]$HomePath = $env:USERPROFILE,
         [datetime]$Now = (Get-Date)
     )
-    $s = Get-DsuScheme -Name $Theme
+    $s = Get-DsuScheme
     $fg = Convert-DsuHexToAnsi $s.foreground
     $orange = Convert-DsuHexToAnsi $s.accent
     $muted = Convert-DsuHexToAnsi $s.muted
@@ -206,7 +143,6 @@ function Format-DsuPrompt {
 }
 
 $script:DsuWtSettingsPath = Join-Path $env:LOCALAPPDATA 'Packages\Microsoft.WindowsTerminal_8wekyb3d8bbwe\LocalState\settings.json'
-$script:DsuCurrentTheme = 'day'
 
 function Test-DsuSchemeInstalled {
     param(
@@ -235,11 +171,7 @@ function Test-DsuSchemeInstalled {
 }
 
 function Get-DsuOscPalette {
-    param(
-        [ValidateSet('day', 'night')]
-        [string]$Name
-    )
-    $s = Get-DsuScheme -Name $Name
+    $s = Get-DsuScheme
     $esc = [string][char]27
     $seq = @(
         ($esc + ']10;#' + $s.foreground.TrimStart('#') + $esc + '\'),
@@ -311,16 +243,12 @@ function Edit-DsuDefaultsFields {
 
 function Set-DsuTheme {
     param(
-        [Parameter(Mandatory = $true)]
-        [ValidateSet('day', 'night')]
-        [string]$Name,
         [string]$SettingsPath = $script:DsuWtSettingsPath,
-        [string]$StatePath = $script:DsuStatePath,
         [switch]$Quiet
     )
-    $scheme = Get-DsuScheme -Name $Name
+    $scheme = Get-DsuScheme
 
-    # Update Windows Terminal first; only persist state once the switch succeeded.
+    # Update Windows Terminal first; a missing scheme throws before any live repaint.
     if (Test-Path -LiteralPath $SettingsPath) {
         $text = [System.IO.File]::ReadAllText($SettingsPath)
         if (-not (Test-DsuSchemeInstalled -Text $text -SchemeName $scheme.name)) {
@@ -332,23 +260,20 @@ function Set-DsuTheme {
         Move-Item -LiteralPath $tmp -Destination $SettingsPath -Force
     }
 
-    Write-DsuState -Path $StatePath -Theme $Name
-    $script:DsuCurrentTheme = $Name
-
     if (Get-Module PSReadLine) {
-        Set-PSReadLineOption -Colors $script:DsuReadLineColors[$Name]
+        Set-PSReadLineOption -Colors $script:DsuReadLineColors
     }
-    $env:TERM_THEME = if ($Name -eq 'day') { 'light' } else { 'dark' }
+    $env:TERM_THEME = 'dark'
 
     # Repaint the live tab: WT hot-reload only affects new tabs, so push the
     # background, foreground and 16-color palette to the current terminal.
     try {
-        Get-DsuOscPalette -Name $Name | ForEach-Object { [Console]::Out.Write($_) }
+        Get-DsuOscPalette | ForEach-Object { [Console]::Out.Write($_) }
     }
     catch { }
 
     foreach ($hook in @($script:DsuThemeHooks)) {
-        & $hook $Name
+        & $hook 'night'
     }
 
     if (-not $Quiet) {
@@ -357,17 +282,15 @@ function Set-DsuTheme {
 }
 
 function Initialize-DsuTheme {
-    $state = Read-DsuState
-    Set-DsuTheme -Name $state.theme -Quiet
-    Write-Host (Format-DsuBanner -Theme $script:DsuCurrentTheme -Now (Get-Date))
+    Set-DsuTheme -Quiet
+    Write-Host (Format-DsuBanner -Now (Get-Date))
     Write-Host ''
 }
 
-function /day { Set-DsuTheme -Name 'day' }
-function /night { Set-DsuTheme -Name 'night' }
+function /night { Set-DsuTheme }
 
 function prompt {
-    return (Format-DsuPrompt -Theme $script:DsuCurrentTheme -Path (Get-Location).Path -Now (Get-Date))
+    return (Format-DsuPrompt -Path (Get-Location).Path -Now (Get-Date))
 }
 
 if (-not $DSU_NOBOOT) {

@@ -29,7 +29,6 @@ function New-TestWtSettings {
             $lines += ('        { "name": "' + $OnlyScheme + '" }')
         }
         else {
-            $lines += '        { "name": "DSU Day" },'
             $lines += '        { "name": "DSU Night" }'
         }
         $lines += '    ]'

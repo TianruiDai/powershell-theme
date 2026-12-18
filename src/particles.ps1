@@ -2,8 +2,8 @@
 # Slash commands switch Windows Terminal backgroundImage presets; parameters
 # per preset live in tools/make-particles.py (single source of truth).
 #   /calm /wind /vortex /gravity /rain /burst
-# The active GIF follows the theme: switching theme re-mounts the current
-# preset through the theme-switch hook.
+# Night only: the GIFs are the night boards and stretch to fill the terminal
+# (backgroundImageStretchMode = uniformToFill, opacity 0.5).
 
 $script:ParticleStatePath = Join-Path $env:USERPROFILE '.ps-particles.json'
 if (-not $script:DsuWtSettingsPath) {
@@ -49,17 +49,10 @@ function Get-ParticleGifPath {
     param(
         [Parameter(Mandatory = $true)]
         [ValidateSet('calm', 'wind', 'vortex', 'gravity', 'rain', 'burst')]
-        [string]$Preset,
-        [ValidateSet('day', 'night')]
-        [string]$Theme = 'night'
+        [string]$Preset
     )
-    $gif = Join-Path $PSScriptRoot "..\assets\particles\particles-$Theme-$Preset.gif"
+    $gif = Join-Path $PSScriptRoot "..\assets\particles\particles-night-$Preset.gif"
     return [System.IO.Path]::GetFullPath($gif)
-}
-
-function Get-ParticleTheme {
-    if ($env:TERM_THEME -eq 'light') { return 'day' }
-    return 'night'
 }
 
 function Set-ParticleEffect {
@@ -71,7 +64,7 @@ function Set-ParticleEffect {
         [string]$StatePath = $script:ParticleStatePath,
         [switch]$Quiet
     )
-    $gif = Get-ParticleGifPath -Preset $Name -Theme (Get-ParticleTheme)
+    $gif = Get-ParticleGifPath -Preset $Name
     if (-not (Test-Path -LiteralPath $gif)) {
         Write-Warning "Particle GIF missing: $gif (run tools/make-particles.py)"
         return
@@ -86,18 +79,18 @@ function Set-ParticleEffect {
         $fields = @{
             backgroundImage = $gifJson
             backgroundImageOpacity = '0.5'
-            backgroundImageStretchMode = '"none"'
+            backgroundImageStretchMode = '"uniformToFill"'
         }
         try {
             $wt = $text | ConvertFrom-Json
             $d = $wt.profiles.defaults
             $already = ($d.backgroundImage -eq $gif) -and
                 ($d.backgroundImageOpacity -eq 0.5) -and
-                ($d.backgroundImageStretchMode -eq 'none')
+                ($d.backgroundImageStretchMode -eq 'uniformToFill')
             if (-not $already) {
                 Add-Member -InputObject $d -NotePropertyName backgroundImage -NotePropertyValue $gif -Force
                 Add-Member -InputObject $d -NotePropertyName backgroundImageOpacity -NotePropertyValue 0.5 -Force
-                Add-Member -InputObject $d -NotePropertyName backgroundImageStretchMode -NotePropertyValue 'none' -Force
+                Add-Member -InputObject $d -NotePropertyName backgroundImageStretchMode -NotePropertyValue 'uniformToFill' -Force
                 $json = $wt | ConvertTo-Json -Depth 10
                 [System.IO.File]::WriteAllText($SettingsPath, $json + "`n", (New-Object System.Text.UTF8Encoding($true)))
             }
@@ -112,7 +105,7 @@ function Set-ParticleEffect {
     }
 
     if (-not $Quiet) {
-        Write-Host (($script:PtOrange) + "Particles -> $Name (" + (Get-ParticleTheme) + ")" + $script:PtReset)
+        Write-Host (($script:PtOrange) + "Particles -> $Name" + $script:PtReset)
     }
 }
 

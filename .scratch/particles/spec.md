@@ -23,3 +23,8 @@
    seamless loop via trajectory seaming).
 6. **State**: `~/.ps-particles.json` remembers the preset (`{"preset":"calm"}`).
 7. **Language**: confirmation line in English-style ("Particles -> vortex").
+
+> Superseded (2026-12-18): the day theme was removed (night only), the night GIF
+> preset list is unchanged, and the background now uses `uniformToFill` so the
+> GIF fills the terminal. See `.scratch/deepcode/spec.md`.
+
