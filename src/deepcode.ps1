@@ -583,8 +583,19 @@ function /ask {
     $script:DeepCodeAskHistory += @{ role = 'assistant'; content = $answer }
 }
 
+# OSC reset: hand the palette back to the terminal's own color scheme (the
+# plain PowerShell look) when leaving the deepcode skin.
+function Get-DeepCodeOscReset {
+    $esc = $script:DeepCodeEsc
+    return @(
+        ($esc + ']104' + $esc + '\'),
+        ($esc + ']110' + $esc + '\'),
+        ($esc + ']111' + $esc + '\')
+    )
+}
+
 # Enter the interface. Returns to the PowerShell prompt so normal PowerShell
-# commands keep working; /exit restores the ordinary skin.
+# commands keep working; /exit restores the plain PowerShell prompt/colors.
 function deepcode {
     if (-not $script:DeepCodeActive) {
         $existingPrompt = Get-Command -Name prompt -CommandType Function -ErrorAction SilentlyContinue
@@ -619,15 +630,13 @@ function /exit {
     else {
         Remove-Item -Path function:global:prompt -Force -ErrorAction SilentlyContinue
     }
-    if (Get-Command Get-DsuOscPalette -ErrorAction SilentlyContinue) {
-        try {
-            Get-DsuOscPalette | ForEach-Object { [Console]::Out.Write($_) }
-            [Console]::Out.Flush()
-        }
-        catch { }
+    try {
+        Get-DeepCodeOscReset | ForEach-Object { [Console]::Out.Write($_) }
+        [Console]::Out.Flush()
     }
+    catch { }
     if ($null -ne $script:DeepCodeOldTermTheme) { $env:TERM_THEME = $script:DeepCodeOldTermTheme }
     else { Remove-Item Env:\TERM_THEME -ErrorAction SilentlyContinue }
     Write-Host ''
-    Write-Host ('  ' + $script:DeepCodeMuted + 'left deepcode — ordinary PowerShell skin' + $script:DeepCodeReset)
+    Write-Host ('  ' + $script:DeepCodeMuted + 'left deepcode — back to plain PowerShell' + $script:DeepCodeReset)
 }

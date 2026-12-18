@@ -23,6 +23,15 @@ Describe 'DeepCode OSC palette and prompt' {
         $p | Should Match '> '
         $p | Should Not Match '❯'
     }
+
+    It 'resets the OSC palette/fg/bg when leaving deepcode' {
+        $reset = @(Get-DeepCodeOscReset)
+        $reset.Count | Should Be 3
+        $joined = $reset -join ''
+        $joined | Should Match ([regex]::Escape([string][char]27 + ']104' + [string][char]27 + '\'))
+        $joined | Should Match ([regex]::Escape([string][char]27 + ']110' + [string][char]27 + '\'))
+        $joined | Should Match ([regex]::Escape([string][char]27 + ']111' + [string][char]27 + '\'))
+    }
 }
 
 Describe 'DeepCode whale and header' {

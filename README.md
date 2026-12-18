@@ -6,6 +6,7 @@
 给 Windows PowerShell 5.1（Windows Terminal 宿主）装上 **deepcode**：night-only 的终端界面——
 官方 DeepSeek 鲸鱼像素欢迎页、Claude Code 风格暖黑配色、全屏粒子背景、键盘驱动的 `/showcli`
 命令行索引树，以及走 DeepSeek API 的 `/ask` 问答与 `/model` 强度切换。
+普通 PowerShell 保持系统默认外观（旧 DSU 皮肤已卸载）；输入 `deepcode` 才进入这套皮肤，`/exit` 回到默认外观。
 界面语言英文、命令说明中文，全部配置由本仓库管理、git 留痕。
 
 ## 看效果
@@ -71,12 +72,13 @@ deepcode > /ask 你是谁
 需要 Windows PowerShell 5.1 与 Windows Terminal（Windows 10/11 自带）。
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1   # 写入配色方案、接线 profile、激活 hook
+powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1   # 卸载旧 DSU 皮肤、接线 deepcode、激活 hook
 . $PROFILE                                                           # 重载当前会话
 deepcode                                                             # 进入 deepcode 界面
 ```
 
-`install.ps1` 幂等可重跑，动手前自动备份 `settings.json` 与 profile；主题只保留 night（`DSU Night`）。
+`install.ps1` 幂等可重跑，动手前自动备份 `settings.json` 与 profile。安装后普通 PowerShell 保持默认外观；
+进入 `deepcode` 才切到暖黑界面，`/exit` 恢复默认提示符与终端配色。
 
 ## 命令速查
 
@@ -93,17 +95,17 @@ deepcode                                                             # 进入 de
 
 ## 细节
 
-- **night only**：单一配色方案 `DSU Night`（深色底 `#0b0b0c`、白字 `#f2f1ee`、强调橙 `#ff7500`）。启动时经 OSC 实时重绘当前标签并写入 Windows Terminal 默认配色。
+- **night only**：deepcode 界面用 Claude Code 风格暖黑配色（底 `#262624`、字 `#F0EEE6`、强调 `#D97757`、鲸鱼蓝 `#4D6BFE`），进入时经 OSC 实时重绘当前标签；`/exit` 发送 OSC 重置回到终端默认配色。普通 PowerShell 不再自动套用 DSU 配色。
 - **鲸鱼欢迎页**：来自 Wikimedia Commons 的 DeepSeek 图标（`assets/deepcode/deepseek-icon.svg`）降采样为 32×24 像素掩码，以 `#4D6BFE` 半块字符透明渲染；`Esc` 欢迎页通过 PSReadLine 的 `Esc` 绑定实现，进入 deepcode 时注册、`/exit` 时还原。
 - **/ask 与 /model**：先设置 `$env:DEEPSEEK_API_KEY = 'sk-...'`（`platform.deepseek.com` 开放平台 key）。默认模型 `deepseek-flash`（DeepSeek-V4.1-Flash-1214）、推理强度 `medium`、开启 thinking；对话历史存于内存；`$env:DEEPSEEK_BASE_URL` 可覆盖 API base。响应按 UTF-8 解码，key 自动去首尾空格与成对引号；401 时打印掩码 key、长度与 base URL。
-- **粒子背景**：参数写死在 [tools/make-particles.py](tools/make-particles.py)（单一真相），GIF 为 night 色板；当前预设记在 `~/.ps-particles.json`，下次启动沿用。
+- **粒子背景**：参数写死在 [tools/make-particles.py](tools/make-particles.py)（单一真相），GIF 为 night 色板；`/calm` 等命令按需挂载，当前预设记在 `~/.ps-particles.json`。
 - **索引树**：数据在 [data/cli-index.psd1](data/cli-index.psd1)（唯一数据源），由 [tools/build-cli-index.ps1](tools/build-cli-index.ps1) 生成；`DEEPCODE` 组收录 deepcode 自带命令，其余精选 CLI 分 DEV TOOLS / SYSTEM / FILES / LAUNCHERS 组。
 
 ## 文件布局
 
 | 文件 | 作用 |
 |---|---|
-| `src/dsu-theme.ps1` | night 主题核心：色板、banner、prompt、高亮映射、设置写入 |
+| `src/dsu-theme.ps1` | 旧 DSU 主题模块：配色/OSC/设置文本工具（供 deepcode 与 particles 使用，不再自动启动） |
 | `src/deepcode.ps1` | deepcode 界面：鲸鱼欢迎页、提示符、Esc、/help、/ask、/model、/exit |
 | `src/showcli.ps1` | CLI 索引树：交互浏览、子树与示范用法 |
 | `src/particles.ps1` | 粒子背景：斜杠命令、全屏挂载、状态文件 |
@@ -130,13 +132,13 @@ Set-ExecutionPolicy -Scope Process Bypass -Force   # 仅测试进程
 
 ## 已知约束
 
-- 语法高亮受 PSReadLine 2.0 的 16 色限制，真彩色靠 `DSU Night` 的 16 色调色板映射（见 `GLOSSARY.md`）。
+- 语法高亮受 PSReadLine 2.0 的 16 色限制；deepcode 界面进入时推自带的暖黑 16 色调色板，`/exit` 重置回终端默认配色。
 - banner 与 prompt 用 ANSI 24 位真彩色，仅在 Windows Terminal 的 ConPTY 下渲染；旧 conhost 不保证。
 - 终端没有 letter-spacing，宽字距以字符间空格近似。
 - `/calm`、`/model`、`/exit` 等斜杠命令在表达式/管道上下文需写成 `& /calm`。
 - 受限宿主（如 DSH 终端以 AllSigned 级策略启动 PowerShell）会拦未签名模块；profile 首行的进程级 Bypass 自动解围，不改系统策略。
 - deepcode 的 `Esc` 欢迎页依赖 PSReadLine 的 `Esc` 键绑定；`/ask` 依赖 Windows PowerShell 5.1 自带的 `System.Net.Http.HttpClient`。
-- 只保留 night 模式；旧的 `/day`、`DSU Day` 与 `~/.ps-theme.json` 状态文件已移除。
+- 旧的 DSU 皮肤（`DSU Day`/`DSU Night` 配色、自动启动 banner/prompt、粒子自动挂载、`~/.ps-theme.json`）已卸载；普通 PowerShell 为默认外观，`deepcode` 界面是唯一的皮肤。
 
 ## 备份
 

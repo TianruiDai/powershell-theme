@@ -1,5 +1,6 @@
-﻿# DSU PowerShell theme - installer
-# Idempotent: safe to run again. Backs up settings.json and the profile before touching them.
+﻿# DEEPCODE installer: wires the `deepcode` command into the PowerShell profile and
+# uninstalls the old DSU skin from Windows Terminal settings and the profile.
+# Idempotent: safe to run again. Backs up settings.json and the profile first.
 param(
     [switch]$SkipProfile
 )
@@ -7,8 +8,6 @@ param(
 $ErrorActionPreference = 'Stop'
 
 $repoRoot = $PSScriptRoot
-$DSU_NOBOOT = $true
-. (Join-Path $repoRoot 'src\dsu-theme.ps1')
 
 # --- locate Windows Terminal settings.json ---
 $pkgRoot = Join-Path $env:LOCALAPPDATA 'Packages'
@@ -26,66 +25,74 @@ $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 Copy-Item -LiteralPath $settingsPath -Destination "$settingsPath.bak-$stamp"
 Write-Host "Backup: $settingsPath.bak-$stamp"
 
-# --- install the night scheme and point defaults at it ---
+# --- uninstall the old DSU skin from Windows Terminal settings ---
 $wt = [System.IO.File]::ReadAllText($settingsPath) | ConvertFrom-Json
-if ($null -eq $wt.schemes) { $wt.schemes = @() }
-$wt.schemes = @($wt.schemes | Where-Object { $_.name -notin @('DSU Day', 'DSU Night') })
-
-$wtSchemeKeys = @(
-    'name', 'background', 'foreground', 'cursorColor', 'selectionBackground',
-    'black', 'red', 'green', 'yellow', 'blue', 'purple', 'cyan', 'white',
-    'brightBlack', 'brightRed', 'brightGreen', 'brightYellow',
-    'brightBlue', 'brightPurple', 'brightCyan', 'brightWhite'
-)
-$scheme = Get-DsuScheme
-$obj = New-Object PSObject
-foreach ($k in $wtSchemeKeys) { Add-Member -InputObject $obj -NotePropertyName $k -NotePropertyValue $scheme[$k] }
-$wt.schemes += $obj
-
-$wt.profiles.defaults.colorScheme = $scheme.name
-
+if ($null -ne $wt.schemes) {
+    $wt.schemes = @($wt.schemes | Where-Object { $_.name -notin @('DSU Day', 'DSU Night') })
+}
+$defaults = $wt.profiles.defaults
+$defaultsProps = @($defaults.PSObject.Properties.Name)
+if (($defaultsProps -contains 'colorScheme') -and ($defaults.colorScheme -in @('DSU Day', 'DSU Night'))) {
+    $defaults.PSObject.Properties.Remove('colorScheme')
+}
+$backgroundImage = ''
+if ($defaultsProps -contains 'backgroundImage') { $backgroundImage = [string]$defaults.backgroundImage }
+if ($backgroundImage -and ($backgroundImage -match 'powershell-theme\\assets\\particles\\')) {
+    foreach ($k in @('backgroundImage', 'backgroundImageOpacity', 'backgroundImageStretchMode')) {
+        if (@($defaults.PSObject.Properties.Name) -contains $k) {
+            $defaults.PSObject.Properties.Remove($k)
+        }
+    }
+}
 $json = $wt | ConvertTo-Json -Depth 10
 [System.IO.File]::WriteAllText($settingsPath, $json + "`n", (New-Object System.Text.UTF8Encoding($true)))
+Write-Host 'Old DSU skin removed from Windows Terminal settings (DSU schemes + particle background).'
 
-# --- wire the profile (append missing lines only; never rewrite) ---
+# --- remove the obsolete theme state file ---
+$legacyState = Join-Path $env:USERPROFILE '.ps-theme.json'
+if (Test-Path -LiteralPath $legacyState) {
+    Remove-Item -LiteralPath $legacyState -Force
+    Write-Host "Removed obsolete state: $legacyState"
+}
+
+# --- wire the profile: keep only the deepcode entry point ---
 if (-not $SkipProfile) {
     $profilePath = Join-Path $env:USERPROFILE 'Documents\WindowsPowerShell\Microsoft.PowerShell_profile.ps1'
-    $dotSourceLine = '. "' + (Join-Path $repoRoot 'src\dsu-theme.ps1') + '"'
-    $dotSourceShowcli = '. "' + (Join-Path $repoRoot 'src\showcli.ps1') + '"'
-    $dotSourceParticles = '. "' + (Join-Path $repoRoot 'src\particles.ps1') + '"'
     $dotSourceDeepcode = '. "' + (Join-Path $repoRoot 'src\deepcode.ps1') + '"'
     $bypassLine = 'try { Set-ExecutionPolicy -Scope Process Bypass -Force -ErrorAction Stop } catch {}'
     $existing = if (Test-Path -LiteralPath $profilePath) { [System.IO.File]::ReadAllText($profilePath) } else { '' }
+    $sep = if ($existing -match "`r`n") { "`r`n" } else { "`n" }
+    $lines = @($existing -split "`r?`n")
 
-    $missing = @()
-    if ($existing -notmatch [regex]::Escape($bypassLine)) { $missing += 'bypass' }
-    if ($existing -notmatch [regex]::Escape($dotSourceLine)) { $missing += 'theme' }
-    if ($existing -notmatch [regex]::Escape($dotSourceShowcli)) { $missing += 'showcli' }
-    if ($existing -notmatch [regex]::Escape($dotSourceParticles)) { $missing += 'particles' }
-    if ($existing -notmatch [regex]::Escape($dotSourceDeepcode)) { $missing += 'deepcode' }
-
-    if ($missing.Count -eq 0) {
-        Write-Host 'Profile already wired, skipping.'
+    # drop the old DSU bootstrap lines and any previous module dot-sources
+    $kept = New-Object System.Collections.Generic.List[string]
+    foreach ($line in $lines) {
+        if ($line -match '^\s*\.\s+"[^"]*\\src\\(dsu-theme|showcli|particles|deepcode)\.ps1"\s*$') { continue }
+        if ($line -match '^# DSU PowerShell theme - ') { continue }
+        if ($line -match '^# Theme repo: ') { continue }
+        if ($line -match '^# Restricted hosts') { continue }
+        if ($line -match '^# unsigned module below') { continue }
+        if ($line -match '^# a process-scoped Bypass') { continue }
+        $kept.Add($line)
     }
-    else {
+    while ($kept.Count -gt 0 -and $kept[$kept.Count - 1].Trim() -eq '') {
+        $kept.RemoveAt($kept.Count - 1)
+    }
+
+    $hasBypass = $false
+    $hasDeepcode = $false
+    foreach ($line in $kept) {
+        if ($line.Contains($bypassLine)) { $hasBypass = $true }
+        if ($line.Contains($dotSourceDeepcode)) { $hasDeepcode = $true }
+    }
+    if (-not $hasBypass) { $kept.Insert(0, $bypassLine) }
+    if (-not $hasDeepcode) { $kept.Add($dotSourceDeepcode) }
+
+    if (Test-Path -LiteralPath $profilePath) {
         Copy-Item -LiteralPath $profilePath -Destination "$profilePath.bak-$stamp" -ErrorAction SilentlyContinue
-        $out = New-Object System.Collections.Generic.List[string]
-        if ($existing) {
-            $existing -split "`r?`n" | ForEach-Object { $out.Add($_) }
-        }
-        if ('bypass' -in $missing) {
-            $out.Insert(0, '# Restricted hosts (e.g. DSH terminal running with AllSigned) would block unsigned modules;')
-            $out.Insert(0, '# a process-scoped Bypass unblocks them for this session only.')
-            $out.Insert(0, $bypassLine)
-        }
-        if ('theme' -in $missing) { $out.Add($dotSourceLine) }
-        if ('showcli' -in $missing) { $out.Add($dotSourceShowcli) }
-        if ('particles' -in $missing) { $out.Add($dotSourceParticles) }
-        if ('deepcode' -in $missing) { $out.Add($dotSourceDeepcode) }
-        $sep = if ($existing -match "`r`n") { "`r`n" } else { "`n" }
-        [System.IO.File]::WriteAllText($profilePath, (($out -join $sep) + $sep), (New-Object System.Text.UTF8Encoding($true)))
-        Write-Host ("Profile wired (added: " + ($missing -join ', ') + "): $profilePath")
     }
+    [System.IO.File]::WriteAllText($profilePath, (($kept -join $sep) + $sep), (New-Object System.Text.UTF8Encoding($true)))
+    Write-Host "Profile wired: deepcode entry point only ($profilePath)"
 }
 
 # --- activate the versioned pre-commit hook ---
@@ -96,6 +103,7 @@ if (Test-Path -LiteralPath (Join-Path $repoRoot '.git')) {
 
 # --- verify ---
 $check = [System.IO.File]::ReadAllText($settingsPath) | ConvertFrom-Json
-Write-Host ("Schemes now: " + (@($check.schemes | ForEach-Object { $_.name }) -join ', '))
+$schemeNames = @($check.schemes | ForEach-Object { $_.name })
+Write-Host ("Schemes now: " + ($schemeNames -join ', '))
 Write-Host "defaults.colorScheme: $($check.profiles.defaults.colorScheme)"
 Write-Host 'Install complete.'

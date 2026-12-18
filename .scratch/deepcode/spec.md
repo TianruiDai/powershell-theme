@@ -4,9 +4,11 @@ Primary source: `prototype/showcli` branch, `prototype/deepcode/` (validated by 
 
 ## Decisions (confirmed with user)
 
-1. **Entry**: the ordinary DSU PowerShell skin is the default; typing `deepcode` enters the
-   interface. Prompt becomes `deepcode > ` and returns to the normal PowerShell prompt, so
-   normal PowerShell commands keep working. `/exit` restores the ordinary DSU prompt/palette.
+1. **Entry**: the ordinary PowerShell prompt is the system default (the old DSU auto-start skin,
+   color schemes, particle auto-mount and state file are uninstalled); typing `deepcode` enters
+   the interface. Prompt becomes `deepcode > ` and returns to the normal PowerShell prompt, so
+   normal PowerShell commands keep working. `/exit` restores the plain PowerShell prompt and
+   terminal default colors (OSC reset).
 2. **Welcome page**: the official DeepSeek whale icon (Wikimedia Commons `DeepSeek-icon.svg`,
    `#4D6BFE`) pixelated to a 32×24 mask and rendered transparent with half blocks. Beside it:
    `D E E P S E E K` / `SYNTHESIZE INTELLIGENCE` / `H A R N E S S   O S`,
@@ -15,9 +17,11 @@ Primary source: `prototype/showcli` branch, `prototype/deepcode/` (validated by 
    `/calm  particle background mode    /showcli  cli index`
    `/ask  ask deepseek    /exit  leave`
    `Esc  clear screen and show welcome page`
-3. **Night only**: no day mode. `DSU Day` / `/day` are gone; the theme is night only.
+3. **Night only**: the deepcode interface is night-only (`#262624` warm dark, `#F0EEE6` ink,
+   `#D97757` accent, `#4D6BFE` whale). Old `DSU Day` / `DSU Night` schemes and `/day` are gone.
 4. **Particles**: `/calm` and the other five presets mount a full-screen GIF via
-   `backgroundImageStretchMode: uniformToFill`, opacity 0.5 (night GIFs only).
+   `backgroundImageStretchMode: uniformToFill`, opacity 0.5 (night GIFs only). Nothing mounts
+   automatically while plain PowerShell starts.
 5. **Esc**: on an empty input line while deepcode is active, Esc clears the screen and redraws
    the welcome page; with text on the line Esc keeps the default RevertLine. The PSReadLine
    Escape binding is registered on entry and restored on `/exit`.

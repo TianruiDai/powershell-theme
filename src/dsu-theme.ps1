@@ -287,11 +287,3 @@ function Initialize-DsuTheme {
     Write-Host (Format-DsuBanner -Now (Get-Date))
     Write-Host ''
 }
-
-function prompt {
-    return (Format-DsuPrompt -Path (Get-Location).Path -Now (Get-Date))
-}
-
-if (-not $DSU_NOBOOT) {
-    Initialize-DsuTheme
-}
