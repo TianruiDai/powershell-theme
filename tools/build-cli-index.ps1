@@ -67,7 +67,7 @@ $inventory = [ordered]@{
     # Internal deepcode commands (defined by src\deepcode.ps1 / src\particles.ps1);
     # not validated against Get-Command because they only exist once the profile loads.
     'DEEPCODE' = @(
-        @{ Cmd = 'deepcode'; Desc = '进入 deepcode 界面（皮肤模式）'; Usage = @('deepcode'); Example = @('deepcode') }
+        @{ Cmd = 'deepcode'; Desc = '进入 deepcode 界面'; Usage = @('deepcode'); Example = @('deepcode') }
         @{ Cmd = '/calm'; Desc = '切换粒子背景为 calm（平静）预设'; Usage = @('/calm'); Example = @('/calm') }
         @{ Cmd = '/wind'; Desc = '切换粒子背景为 wind（微风）预设'; Usage = @('/wind'); Example = @('/wind') }
         @{ Cmd = '/vortex'; Desc = '切换粒子背景为 vortex（漩涡）预设'; Usage = @('/vortex'); Example = @('/vortex') }

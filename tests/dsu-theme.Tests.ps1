@@ -369,25 +369,6 @@ Describe 'Test-DsuSchemeInstalled' {
     }
 }
 
-# The slash-named switch command forwards to Set-DsuTheme
-Describe 'Theme switch commands' {
-    It 'defines /night as a callable command' {
-        { Get-Command -Name '/night' -ErrorAction Stop } | Should Not Throw
-    }
-
-    It '/night applies the theme' {
-        Mock Set-DsuTheme {}
-        try {
-            /night
-            Assert-MockCalled Set-DsuTheme -Times 1
-        }
-        finally {
-            # Pester 3 has no explicit unmock; re-dot-source restores the real function.
-            . "$PSScriptRoot\..\src\dsu-theme.ps1"
-        }
-    }
-}
-
 # Startup initialisation applies the theme
 Describe 'Initialize-DsuTheme' {
     It 'applies the theme' {

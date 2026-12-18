@@ -1,16 +1,16 @@
 <p align="center">
   <img src="./assets/readme/hero.svg" width="100%"
-       alt="PowerShell Theme：把 Windows PowerShell 换成 deepcode 夜色皮肤，带鲸鱼欢迎页、全屏粒子背景、/showcli 索引树和 /ask 问答">
+       alt="PowerShell Theme：把 Windows PowerShell 换成 deepcode 夜间界面，带鲸鱼欢迎页、全屏粒子背景、/showcli 索引树和 /ask 问答">
 </p>
 
-给 Windows PowerShell 5.1（Windows Terminal 宿主）装上 **deepcode** 夜色皮肤：
+给 Windows PowerShell 5.1（Windows Terminal 宿主）装上 **deepcode** 夜间界面：
 官方 DeepSeek 鲸鱼像素欢迎页、Claude Code 风格暖黑配色、全屏粒子背景、
 键盘驱动的 `/showcli` 命令行索引树，以及走 DeepSeek API 的 `/ask` 问答与 `/model` 强度切换。
 界面语言英文、命令说明中文，全部配置由本仓库管理、git 留痕。
 
 ## 效果
 
-普通 PowerShell 皮肤（night）启动时：
+普通 PowerShell 主题（night）启动时：
 
 ```
 D E E P S E E K
@@ -78,7 +78,7 @@ deepcode      # 进入 deepcode 界面（鲸鱼欢迎页 + 提示）
 $env:DEEPSEEK_API_KEY = 'sk-...'   # 开放平台 API key，`/ask` 需要
 /ask 你是谁    # 向 deeplazy 提问（默认 deepseek-flash · medium）
 /model        # 方向键选择模型与推理强度，Enter 确认
-/exit         # 退出 deepcode，回到普通 PowerShell 皮肤
+/exit         # 退出 deepcode，回到普通 PowerShell 主题
 ```
 
 `install.ps1` 幂等可重跑，动手前自动备份 `settings.json` 与 profile。
@@ -93,16 +93,16 @@ $env:DEEPSEEK_API_KEY = 'sk-...'   # 开放平台 API key，`/ask` 需要
 Esc 绑定在进入时注册、`/exit` 时恢复原绑定。
 
 **主题（night only）**：单一配色方案 `DSU Night`（深色底 `#0b0b0c`、白字 `#f2f1ee`、强调橙 `#ff7500`）。
-`/night` 可重新应用主题（OSC 实时重绘当前标签 + 更新 Windows Terminal 默认配色）。
-普通皮肤启动横幅与提示符保持 DSU 开机界面风格。
+启动时把配色应用到当前标签（OSC 实时重绘）并写入 Windows Terminal 默认配色。
+普通模式的启动横幅与提示符保持 DSU 开机界面风格。
 
 **索引树**：`/showcli` 交互下钻——数字进组、`b` 返回、`q` 退出、敲命令名出详情、`/show<命令名>` 进入子命令子树；
 也支持非交互快捷路径 `/showcli <命令名>` 与 `/showcli /show<命令名>`。
 `DEEPCODE` 组收录 deepcode 自带命令（`deepcode`、`/calm`…`/burst`、`/ask`、`/model`、`/showcli`、`/help`、`/exit`），
-其余为 DEV TOOLS / SYSTEM / FILES / LAUNCHERS 四组精选 CLI；有子树的命令共七棵（`git`、`conda`、`npm`、`pnpm`、`pip`、`winget`、`netsh`）。
+其余为 DEV TOOLS / SYSTEM / FILES / LAUNCHERS 组精选 CLI；有子树的命令（`git`、`conda`、`npm`、`pnpm`、`pip`、`winget`、`netsh`）通过 `/show<命令名>` 进入子命令树。
 
 **粒子背景**：Windows Terminal 的动画 GIF 背景（`backgroundImageStretchMode: uniformToFill`、透明度 0.5，新标签生效），
-六档物理预设（calm/wind/vortex/gravity/rain/burst）参数写死在 [tools/make-particles.py](tools/make-particles.py)；
+物理预设（calm/wind/vortex/gravity/rain/burst）参数写死在 [tools/make-particles.py](tools/make-particles.py)；
 GIF 为 night 色板，当前档记在 `~/.ps-particles.json`，下次启动沿用。
 
 四种效果实拍（night 色板）：
@@ -119,7 +119,7 @@ GIF 为 night 色板，当前档记在 `~/.ps-particles.json`，下次启动沿�
 默认模型 `deepseek-flash`（DeepSeek-V4.1-Flash-1214）、推理强度 `medium`、开启 thinking；
 对话历史保存在内存中，`/ask /new` 清空。
 `/model` 在真实终端里是方向键菜单（`↑/↓` 移动、`Enter` 确认、`Esc` 取消），
-8 个选项 = 2 个模型（Flash-1214 / V4-Pro-0813）× 4 档强度（low/medium/high/max）；
+模型（Flash-1214 / V4-Pro-0813）与强度（low/medium/high/max）的组合选单；
 也支持 `/model 5`、`/model flash high` 这类直接写法。
 响应按 UTF-8 解码，key 自动去首尾空格与成对引号；401 时会打印掩码 key、长度与 base URL。
 可用 `$env:DEEPSEEK_BASE_URL` 覆盖 API base。
@@ -131,11 +131,11 @@ GIF 为 night 色板，当前档记在 `~/.ps-particles.json`，下次启动沿�
 | `src/dsu-theme.ps1` | night 主题核心：色板、banner、prompt、高亮映射、设置写入 |
 | `src/deepcode.ps1` | deepcode 界面：鲸鱼欢迎页、提示符、Esc、/help、/ask、/model、/exit |
 | `src/showcli.ps1` | CLI 索引树：交互浏览、子树与示范用法 |
-| `src/particles.ps1` | 粒子背景：六档斜杠命令、全屏挂载、状态文件 |
+| `src/particles.ps1` | 粒子背景：斜杠命令、全屏挂载、状态文件 |
 | `assets/deepcode/` | 鲸鱼像素掩码 `whale-pixel.txt` 与源 SVG（来自 Wikimedia Commons 的 DeepSeek 图标） |
-| `assets/particles/` | 6 枚 night 粒子 GIF |
+| `assets/particles/` | night 粒子 GIF（由 `tools/make-particles.py` 生成） |
 | `tools/make-particles.py` | 粒子 GIF 生成器（物理引擎 + 预设参数，单一真相） |
-| `data/cli-index.psd1` | 索引数据：四组精选命令 + DEEPCODE 组 + 七棵子树（唯一数据源） |
+| `data/cli-index.psd1` | 索引数据：精选命令组 + DEEPCODE 组 + 子命令子树（唯一数据源） |
 | `tools/build-cli-index.ps1` | 从清单与子树表重新生成索引数据（校验顶层命令存在） |
 | `tools/check.ps1` | 一键检查链：恢复 BOM → 语法检查 → 全部 Pester 套件 + SVG 检查 |
 | `tools/pre-commit.ps1` + `hooks/pre-commit` | 提交门：BOM 必带、`prototype/` 不进 main |

@@ -58,7 +58,7 @@
         @{ Cmd = 'msinfo32'; Desc = '打开系统信息'; Usage = @('msinfo32 /report <path>'); Example = @('msinfo32 /report C:\info.txt') }
     )
     'DEEPCODE' = @(
-        @{ Cmd = 'deepcode'; Desc = '进入 deepcode 界面（皮肤模式）'; Usage = @('deepcode'); Example = @('deepcode') }
+        @{ Cmd = 'deepcode'; Desc = '进入 deepcode 界面'; Usage = @('deepcode'); Example = @('deepcode') }
         @{ Cmd = '/calm'; Desc = '切换粒子背景为 calm（平静）预设'; Usage = @('/calm'); Example = @('/calm') }
         @{ Cmd = '/wind'; Desc = '切换粒子背景为 wind（微风）预设'; Usage = @('/wind'); Example = @('/wind') }
         @{ Cmd = '/vortex'; Desc = '切换粒子背景为 vortex（漩涡）预设'; Usage = @('/vortex'); Example = @('/vortex') }

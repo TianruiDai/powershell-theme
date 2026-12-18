@@ -33,21 +33,9 @@ $script:DeepCodeEsc = [string][char]27
 $script:DeepCodeReset = $script:DeepCodeEsc + '[0m'
 $script:DeepCodeWhalePath = Join-Path $PSScriptRoot '..\assets\deepcode\whale-pixel.txt'
 
-function ConvertTo-DeepCodeAnsi {
-    param(
-        [Parameter(Mandatory = $true)]
-        [string]$Hex
-    )
-    $h = $Hex.TrimStart('#')
-    $r = [Convert]::ToInt32($h.Substring(0, 2), 16)
-    $g = [Convert]::ToInt32($h.Substring(2, 2), 16)
-    $b = [Convert]::ToInt32($h.Substring(4, 2), 16)
-    return $script:DeepCodeEsc + "[38;2;$r;$g;${b}m"
-}
-
-$script:DeepCodeInk = ConvertTo-DeepCodeAnsi -Hex '#F0EEE6'
-$script:DeepCodeAccent = ConvertTo-DeepCodeAnsi -Hex '#D97757'
-$script:DeepCodeMuted = ConvertTo-DeepCodeAnsi -Hex '#8A8580'
+$script:DeepCodeInk = Convert-DsuHexToAnsi '#F0EEE6'
+$script:DeepCodeAccent = Convert-DsuHexToAnsi '#D97757'
+$script:DeepCodeMuted = Convert-DsuHexToAnsi '#8A8580'
 
 # Claude Code warm palette; the whale keeps the official DeepSeek blue.
 $script:DeepCodePalette = @{
@@ -60,24 +48,7 @@ $script:DeepCodePalette = @{
 }
 
 function Get-DeepCodeOscPalette {
-    $esc = $script:DeepCodeEsc
-    $s = $script:DeepCodePalette
-    $seq = @(
-        ($esc + ']10;#' + $s.foreground.TrimStart('#') + $esc + '\'),
-        ($esc + ']11;#' + $s.background.TrimStart('#') + $esc + '\')
-    )
-    $map = [ordered]@{
-        black = 0; red = 1; green = 2; yellow = 3; blue = 4
-        purple = 5; cyan = 6; white = 7; brightBlack = 8; brightRed = 9
-        brightGreen = 10; brightYellow = 11; brightBlue = 12; brightPurple = 13
-        brightCyan = 14; brightWhite = 15
-    }
-    foreach ($k in $map.Keys) {
-        $h = $s[$k].TrimStart('#')
-        $rgb = 'rgb:' + $h.Substring(0, 2) + '/' + $h.Substring(2, 2) + '/' + $h.Substring(4, 2)
-        $seq += ($esc + ']4;' + $map[$k] + ';' + $rgb + $esc + '\')
-    }
-    return $seq
+    return (Get-DsuOscPalette -Scheme $script:DeepCodePalette)
 }
 
 # Reads whale-pixel.txt (rows of '#'/'.', from the official DeepSeek icon) and
@@ -193,7 +164,7 @@ function Get-DeepCodeHelpLines {
         ('  ' + $accent + '/calm' + $R + $muted + ' — switch the particle background: /calm /wind /vortex /gravity /rain /burst (full-screen GIF)' + $R),
         ('  ' + $accent + '/showcli' + $R + $muted + ' [command] — interactive CLI index (includes the DEEPCODE command group); /showcli /show<cmd> opens subtrees' + $R),
         ('  ' + $accent + '/ask' + $R + $muted + ' <question> — ask deeplazy through the DeepSeek API; set $env:DEEPSEEK_API_KEY first; /ask /new clears history' + $R),
-        ('  ' + $accent + '/model' + $R + $muted + ' — pick model strength: DeepSeek-V4.1-Flash-1214 / DeepSeek-V4-Pro-0813 x low/medium/high/max (arrow keys + Enter; default deepseek-flash · medium)' + $R),
+        ('  ' + $accent + '/model' + $R + $muted + ' — pick model strength: DeepSeek-V4.1-Flash-1214 / DeepSeek-V4-Pro-0813 x low/medium/high/max (arrow keys + Enter; direct: /model <1-8>, /model <flash|pro> <effort>; default deepseek-flash · medium)' + $R),
         ('  ' + $accent + '/help' + $R + $muted + ' — show this help' + $R),
         ('  ' + $accent + '/exit' + $R + $muted + ' — leave deepcode and restore the ordinary DSU PowerShell prompt' + $R),
         ('  ' + $accent + 'Esc' + $R + $muted + ' — clear the screen and show the welcome page (when the input line is empty)' + $R),
@@ -337,6 +308,15 @@ function Set-DeepCodeAskChoice {
         ' · effort ' + $Effort + $script:DeepCodeReset)
 }
 
+function Get-DeepCodeAskChoiceByNumber {
+    param([int]$Number)
+    $choices = @(Get-DeepCodeAskChoices)
+    if ($Number -ge 1 -and $Number -le $choices.Count) {
+        return $choices[$Number - 1]
+    }
+    return $null
+}
+
 function Show-DeepCodeModelMenu {
     param(
         [Parameter(Mandatory = $true)]
@@ -410,9 +390,8 @@ function /model {
     if ($Words.Count -gt 0) {
         $query = ($Words -join ' ').Trim()
         if ($query -match '^\d+$') {
-            $n = [int]$query
-            if ($n -ge 1 -and $n -le $choices.Count) {
-                $c = $choices[$n - 1]
+            $c = Get-DeepCodeAskChoiceByNumber -Number ([int]$query)
+            if ($null -ne $c) {
                 Set-DeepCodeAskChoice -Model $c.model -Effort $c.effort
                 return
             }
@@ -479,10 +458,12 @@ function /model {
     if ($null -eq $pick) { return }
     $pick = $pick.Trim()
     if ($pick -eq '') { return }
-    if ($pick -match '^\d+$' -and [int]$pick -ge 1 -and [int]$pick -le $choices.Count) {
-        $c = $choices[[int]$pick - 1]
-        Set-DeepCodeAskChoice -Model $c.model -Effort $c.effort
-        return
+    if ($pick -match '^\d+$') {
+        $c = Get-DeepCodeAskChoiceByNumber -Number ([int]$pick)
+        if ($null -ne $c) {
+            Set-DeepCodeAskChoice -Model $c.model -Effort $c.effort
+            return
+        }
     }
     Write-Host ('  ' + $script:DeepCodeMuted + 'invalid selection' + $script:DeepCodeReset)
 }
@@ -566,7 +547,7 @@ function /ask {
     if ($status -ge 400) {
         Write-Host ('  ' + $script:DeepCodeAccent + 'request failed: HTTP ' + $status + $script:DeepCodeReset)
         if ($jsonText) { Write-Host ('  ' + $script:DeepCodeMuted + $jsonText + $script:DeepCodeReset) }
-        if ($jsonText -match 'authentication|unauthorized|invalid') {
+        if ($status -eq 401) {
             $masked = '****'
             if ($apiKey.Length -ge 8) {
                 $masked = $apiKey.Substring(0, 3) + '...' + $apiKey.Substring($apiKey.Length - 4)

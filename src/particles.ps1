@@ -116,10 +116,9 @@ function /gravity { Set-ParticleEffect 'gravity' }
 function /rain { Set-ParticleEffect 'rain' }
 function /burst { Set-ParticleEffect 'burst' }
 
-# Re-mount the current preset whenever the theme switches (day/night boards).
+# Re-mount the current preset when the theme is (re)applied.
 if (-not $script:ParticleHookRegistered) {
     $script:DsuThemeHooks = @($script:DsuThemeHooks) + @({
-        param($themeName)
         if ($script:ParticleCurrent) {
             Set-ParticleEffect -Name $script:ParticleCurrent -Quiet
         }

@@ -171,7 +171,8 @@ function Test-DsuSchemeInstalled {
 }
 
 function Get-DsuOscPalette {
-    $s = Get-DsuScheme
+    param([hashtable]$Scheme = $script:DsuScheme)
+    $s = $Scheme
     $esc = [string][char]27
     $seq = @(
         ($esc + ']10;#' + $s.foreground.TrimStart('#') + $esc + '\'),
@@ -286,8 +287,6 @@ function Initialize-DsuTheme {
     Write-Host (Format-DsuBanner -Now (Get-Date))
     Write-Host ''
 }
-
-function /night { Set-DsuTheme }
 
 function prompt {
     return (Format-DsuPrompt -Path (Get-Location).Path -Now (Get-Date))

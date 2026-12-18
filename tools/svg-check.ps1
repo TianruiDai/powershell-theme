@@ -98,6 +98,11 @@ function Count-Dark($x0, $x1, $y0, $y1) {
 $innerGutter = Count-Dark 1146 1158 84 380
 if ($innerGutter -gt 6) { Write-Host "SVG-CHECK: card text overflows the inner gutter ($innerGutter px)"; $fail = $true }
 
+# 3. Moved card content probe: the CLI INDEX block inside the terminal card
+#    (repositioned when the DEEPCODE group replaced DSU Theme) must keep ink.
+$indexInk = Count-Dark 750 1110 230 358
+if ($indexInk -lt 10) { Write-Host "SVG-CHECK: terminal CLI index band lost its ink ($indexInk px)"; $fail = $true }
+
 $bmp.Dispose()
 Remove-Item -LiteralPath $png -Force -ErrorAction SilentlyContinue
 

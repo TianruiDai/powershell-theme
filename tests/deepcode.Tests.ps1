@@ -65,6 +65,8 @@ Describe 'DeepCode help' {
         $help | Should Match '/exit'
         $help | Should Match 'Esc'
         $help | Should Match 'DEEPSEEK_API_KEY'
+        $help | Should Match '/model <1-8>'
+        $help | Should Match '/model <flash\|pro> <effort>'
         $help | Should Not Match 'night only: there is no /day mode'
         $help | Should Not Match '\(night only\)'
     }
