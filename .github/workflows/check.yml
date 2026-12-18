@@ -1,0 +1,22 @@
+name: check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Pester 3.4.0
+        shell: powershell
+        run: |
+          Install-Module -Name Pester -RequiredVersion 3.4.0 -Force -SkipPublisherCheck -AllowClobber -Scope CurrentUser
+          Get-Module -ListAvailable Pester | ForEach-Object { Write-Host $_.Version }
+
+      - name: Run check chain
+        shell: pwsh
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\check.ps1

@@ -1,9 +1,10 @@
 # Coding Standards
 
 Review rules for PowerShell work in this repo. Deterministic gates (UTF-8 BOM,
-`prototype/` off main) live in `tools/pre-commit.ps1`; the rules below are
-judgement calls the reviewer agent enforces. Run `tools/check.ps1` for the
-mechanical chain (BOM restore, syntax check, both Pester suites).
+`prototype/` off main, secret-literal scan) live in `tools/pre-commit.ps1`; the
+rules below are judgement calls the reviewer agent enforces. Run
+`tools/check.ps1` for the mechanical chain (BOM restore, syntax check, secret
+scan, Pester suites, SVG check).
 
 ## PowerShell operator precedence
 
@@ -73,3 +74,7 @@ mechanical chain (BOM restore, syntax check, both Pester suites).
   branch into main, export it with `git show prototype/showcli:<path> | Set-Content ...` —
   never `git checkout` the branch and copy: checkout deletes main-only
   directories (`tools/`, `src/`) from the working tree mid-copy.
+- To edit prototype files while the main worktree keeps untracked `prototype/`,
+  use a temporary worktree: `git worktree add <tmp> prototype/showcli`, copy the
+  changed `prototype/` files in, commit there, then `git worktree remove <tmp> --force`.
+  Never switch branches in the main worktree. `tools/check.ps1` skips `prototype/`.

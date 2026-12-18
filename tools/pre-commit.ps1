@@ -1,6 +1,7 @@
 ﻿# tools/pre-commit.ps1 - deterministic commit gates, run by hooks/pre-commit.
 # 1. Every staged .ps1/.psd1 must carry a UTF-8 BOM.
 # 2. On main, staged files must not live under prototype/.
+# 3. Staged text files must not contain key-like secrets.
 # Exit 0 = allow commit, 1 = block.
 
 $ErrorActionPreference = 'Stop'
@@ -34,6 +35,9 @@ try {
             $failed = $true
         }
     }
+
+    & (Join-Path $PSScriptRoot 'secret-scan.ps1') -Staged
+    if ($LASTEXITCODE -ne 0) { $failed = $true }
 
     if ($failed) { exit 1 }
     Write-Host 'PRE-COMMIT: OK'

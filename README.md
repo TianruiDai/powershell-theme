@@ -114,8 +114,10 @@ deepcode                                                             # 进入 de
 | `tools/make-particles.py` | 粒子 GIF 生成器（物理引擎 + 预设参数，单一真相） |
 | `data/cli-index.psd1` | 索引数据：精选命令组 + DEEPCODE 组 + 子命令子树（唯一数据源） |
 | `tools/build-cli-index.ps1` | 从清单与子树表重新生成索引数据 |
-| `tools/check.ps1` | 一键检查链：恢复 BOM → 语法检查 → 全部 Pester 套件 + SVG 检查 |
-| `tools/pre-commit.ps1` + `hooks/pre-commit` | 提交门：BOM 必带、`prototype/` 不进 main |
+| `tools/check.ps1` | 一键检查链：恢复 BOM → 语法检查 → 密钥扫描 → 全部 Pester 套件 + SVG 检查 |
+| `tools/secret-scan.ps1` | 密钥字面量扫描（`sk-…`、`DEEPSEEK_API_KEY` 赋值）；pre-commit 与 check.ps1 共用 |
+| `tools/pre-commit.ps1` + `hooks/pre-commit` | 提交门：BOM 必带、`prototype/` 不进 main、密钥扫描 |
+| `.github/workflows/check.yml` | CI：推送 / PR 时在 windows-latest 跑 `tools/check.ps1` |
 | `CODING_STANDARDS.md` | 评审用编码标准 |
 | `install.ps1` | 幂等安装器（备份、写配色、接线 profile、激活 hook） |
 | `tests/*.Tests.ps1` | 主题、索引树、粒子、deepcode 测试（数量以 `tools/check.ps1` 全绿为准） |
@@ -139,6 +141,23 @@ Set-ExecutionPolicy -Scope Process Bypass -Force   # 仅测试进程
 - 受限宿主（如 DSH 终端以 AllSigned 级策略启动 PowerShell）会拦未签名模块；profile 首行的进程级 Bypass 自动解围，不改系统策略。
 - deepcode 的 `Esc` 欢迎页依赖 PSReadLine 的 `Esc` 键绑定；`/ask` 依赖 Windows PowerShell 5.1 自带的 `System.Net.Http.HttpClient`。
 - 旧的 DSU 皮肤（`DSU Day`/`DSU Night` 配色、自动启动 banner/prompt、粒子自动挂载、`~/.ps-theme.json`）已卸载；普通 PowerShell 为默认外观，`deepcode` 界面是唯一的皮肤。
+
+## 排障
+
+- **没在窗口里设置 `$env:DEEPSEEK_API_KEY` 也能 `/ask`？** `/ask` 读取的是当前进程环境变量；如果 Windows **用户级**环境变量里已经存了 `DEEPSEEK_API_KEY`，新开的终端会自动继承它。查看 key 长度而不打印内容：
+
+  ```powershell
+  ([Environment]::GetEnvironmentVariable('DEEPSEEK_API_KEY', 'User')).Length
+  ```
+
+  想改回“每次会话手动设置”：
+
+  ```powershell
+  [Environment]::SetEnvironmentVariable('DEEPSEEK_API_KEY', $null, 'User')
+  ```
+
+  然后新开终端，按需设置 `$env:DEEPSEEK_API_KEY = 'sk-...'`。
+- 不要把 key 写进脚本、提交到仓库或贴进日志/截图：仓库只引用 `$env:DEEPSEEK_API_KEY` 变量名，`tools/secret-scan.ps1` 与 pre-commit 会拦截 `sk-…` 形式的真实密钥字面量。
 
 ## 备份
 
